@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Privacy Policy"
+  description="Privacy policy for trappi.dev: static site, no cookies, no third-party tracking."
+>
+  <header class="page-header">
+    <h1>Privacy Policy</h1>
+    <p class="page-lead">
+      Short version: this site does not track you, set cookies, or sell any data.
+    </p>
+  </header>
+
+  <div class="editorial-copy">
+    <p>
+      <strong>trappi.dev</strong> is a static website hosted on Netlify. It does not load
+      third-party advertising networks, behavioral analytics scripts, or tracking pixels,
+      and it does not set browser cookies.
+    </p>
+
+    <p>
+      If you toggle light or dark mode in the header, your choice is saved locally in your
+      browser&rsquo;s <code>localStorage</code> under the <code>theme</code> key so the
+      preference persists across pages. That value never leaves your device.
+    </p>
+
+    <p>
+      Standard HTTP request logs (such as IP address and user agent) may be processed
+      temporarily by the hosting provider solely to deliver pages and protect against
+      abuse.
+    </p>
+  </div>
+</BaseLayout>

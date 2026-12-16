@@ -1,0 +1,171 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/inter/wght-italic.css";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
+import "../styles/tokens.css";
+import "../styles/global.css";
+import "../styles/prose.css";
+
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { SITE } from "../lib/site.ts";
+
+export interface ArticleMeta {
+  readonly publishedTime: string;
+  readonly modifiedTime?: string;
+  readonly tags: readonly string[];
+}
+
+export interface Props {
+  readonly title?: string;
+  readonly description?: string;
+  readonly lang?: "en" | "it";
+  readonly ogType?: "website" | "article";
+  readonly ogImage?: string;
+  readonly article?: ArticleMeta;
+  readonly noindex?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  lang = "en",
+  ogType = "website",
+  ogImage = SITE.ogImage,
+  article,
+  noindex = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${SITE.name}` : SITE.title;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? SITE.url).toString();
+const ogImageUrl = new URL(ogImage, Astro.site ?? SITE.url).toString();
+const ogLocale = lang === "it" ? "it_IT" : SITE.locale;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311" />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.name} RSS Feed`}
+      href="/rss.xml"
+    />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title ? `${title} — ${SITE.name}` : SITE.ogImageAlt} />
+    {
+      article && (
+        <>
+          <meta property="article:author" content={SITE.author.name} />
+          <meta property="article:published_time" content={article.publishedTime} />
+          {article.modifiedTime && (
+            <meta property="article:modified_time" content={article.modifiedTime} />
+          )}
+          {article.tags.map((tag) => (
+            <meta property="article:tag" content={tag} />
+          ))}
+        </>
+      )
+    }
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SITE.author.handle} />
+    <meta name="twitter:creator" content={SITE.author.handle} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <!-- Anti-FOUC theme bootstrap -->
+    <script is:inline>
+      (() => {
+        try {
+          const stored = window.localStorage.getItem("theme");
+          if (stored === "light" || stored === "dark") {
+            document.documentElement.dataset.theme = stored;
+          }
+        } catch {
+          // Ignore storage access errors in private browsing modes.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <Header currentPath={Astro.url.pathname} />
+    <main id="main-content" class="site-main">
+      <div class="shell">
+        <slot />
+      </div>
+    </main>
+    <Footer />
+
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const button = document.querySelector("[data-theme-toggle]");
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getEffectiveTheme = () => {
+          const explicit = root.dataset.theme;
+          if (explicit === "light" || explicit === "dark") return explicit;
+          return media.matches ? "dark" : "light";
+        };
+
+        const syncButton = () => {
+          const current = getEffectiveTheme();
+          const next = current === "dark" ? "light" : "dark";
+          button.setAttribute("aria-label", `Switch to ${next} theme`);
+          button.setAttribute("title", `Switch to ${next} theme`);
+          button.setAttribute("aria-pressed", String(current === "dark"));
+        };
+
+        syncButton();
+
+        button.addEventListener("click", () => {
+          const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          try {
+            window.localStorage.setItem("theme", next);
+          } catch {
+            // Ignore storage errors.
+          }
+          syncButton();
+        });
+
+        media.addEventListener("change", () => {
+          if (!root.dataset.theme) {
+            syncButton();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+---
+import { NAV_ITEMS } from "../lib/site.ts";
+
+export interface Props {
+  readonly currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+function isCurrent(itemHref: string): boolean {
+  if (itemHref === "/") {
+    return (
+      currentPath === "/" ||
+      currentPath.startsWith("/post/") ||
+      currentPath.startsWith("/tag/")
+    );
+  }
+  return currentPath === itemHref || currentPath.startsWith(itemHref);
+}
+---
+
+<header class="site-header">
+  <div class="shell site-header-inner">
+    <a class="site-brand" href="/">
+      trappi<span class="site-brand-dot">.</span>dev
+    </a>
+
+    <div class="site-nav-group">
+      <nav aria-label="Primary">
+        <ul class="site-nav">
+          {
+            NAV_ITEMS.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={
+                    item.kind === "page" && isCurrent(item.href) ? "page" : undefined
+                  }
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <button
+        type="button"
+        class="theme-toggle"
+        data-theme-toggle
+        aria-label="Toggle color theme"
+        aria-pressed="false"
+      >
+        <svg
+          class="icon-sun"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="icon-moon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>

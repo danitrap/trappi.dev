@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../lib/site.ts";
+---
+
+<BaseLayout
+  title="About"
+  description="Daniele Trapani — Staff Software Engineer and Frontend Tech Lead."
+>
+  <header class="page-header">
+    <h1>About</h1>
+    <p class="page-lead">
+      {SITE.author.name} ({SITE.author.alias}) &mdash; {SITE.author.role}.
+    </p>
+  </header>
+
+  <div class="editorial-copy">
+    <p>
+      I design and build web applications, developer tools, and typed systems. Most of my
+      day-to-day work spans <strong>TypeScript</strong>, <strong>Effect</strong>,{" "}
+      <strong>React</strong>, <strong>Rust</strong>, and <strong>AI engineering</strong>.
+    </p>
+
+    <p>
+      This site collects long-form notes, mental models, and practical write-ups on type
+      systems, functional architecture, and frontend craft. Older posts are kept online as
+      part of the archive; Italian articles carry an <code>[IT]</code> tag.
+    </p>
+
+    <h2>Elsewhere</h2>
+    <ul>
+      <li>
+        <a href={SITE.author.githubUrl} target="_blank" rel="noopener noreferrer">
+          GitHub ({SITE.author.handle})
+        </a>
+      </li>
+      <li>
+        <a href={SITE.author.xUrl} target="_blank" rel="noopener noreferrer">
+          X ({SITE.author.handle})
+        </a>
+      </li>
+      <li>
+        <a href="/rss.xml">RSS feed</a>
+      </li>
+    </ul>
+  </div>
+</BaseLayout>

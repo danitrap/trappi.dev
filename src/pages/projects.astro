@@ -1,0 +1,44 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PROJECTS, SITE } from "../lib/site.ts";
+---
+
+<BaseLayout
+  title="Projects"
+  description="Selected open-source tools, bots, and Neovim plugins by Daniele Trapani."
+>
+  <header class="page-header">
+    <h1>Projects</h1>
+    <p class="page-lead">
+      Selected open-source tools, bots, and editor plugins I build and maintain on GitHub.
+    </p>
+  </header>
+
+  <ol class="project-list">
+    {
+      PROJECTS.map((project) => (
+        <li class="project-item">
+          <div class="project-header">
+            <a
+              class="project-title"
+              href={project.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >{project.name}<span class="external-arrow" aria-label="Opens on GitHub">↗</span></a>
+            <div class="project-stack" aria-label="Stack">
+              {project.stack.map((tech) => (
+                <span class="project-stack-item">{tech}</span>
+              ))}
+            </div>
+          </div>
+          <p class="project-description">{project.description}</p>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="projects-footnote">
+    More repositories on{" "}
+    <a href={SITE.author.githubUrl} target="_blank" rel="noopener noreferrer">github.com/danitrap</a>.
+  </p>
+</BaseLayout>

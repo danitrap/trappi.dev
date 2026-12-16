@@ -1,0 +1,35 @@
+# Legacy Eleventy post permalinks (normalized slugs)
+/post/type-level-typescript-or-indexof   /post/type-level-typescript-indexof/   301
+/post/type-level-typescript-or-indexof/  /post/type-level-typescript-indexof/   301
+/post/type-level-typescript-or-find      /post/type-level-typescript-find/      301
+/post/type-level-typescript-or-find/     /post/type-level-typescript-find/      301
+/post/type-level-typescript-or-reduce    /post/type-level-typescript-reduce/    301
+/post/type-level-typescript-or-reduce/   /post/type-level-typescript-reduce/    301
+/post/type-level-typescript-or-filter    /post/type-level-typescript-filter/    301
+/post/type-level-typescript-or-filter/   /post/type-level-typescript-filter/    301
+/post/type-level-typescript-or-map       /post/type-level-typescript-map/       301
+/post/type-level-typescript-or-map/      /post/type-level-typescript-map/       301
+
+/post/fp-ts-either-italian               /post/fp-ts-either/                    301
+/post/fp-ts-either-italian/              /post/fp-ts-either/                    301
+/post/fp-ts-option-italian               /post/fp-ts-option/                    301
+/post/fp-ts-option-italian/              /post/fp-ts-option/                    301
+
+# Legacy external post stubs
+/post/vue-3-expressive-api-for-confirmation-modals   https://dev.to/danitrap/vue-3-expressive-api-for-confirmation-modals-3757  301
+/post/vue-3-expressive-api-for-confirmation-modals/  https://dev.to/danitrap/vue-3-expressive-api-for-confirmation-modals-3757  301
+/post/ajax-with-xmlhttp-italian                      https://web.archive.org/web/20060715004104/http://korn88.altervista.org/XMLHTTP.html  301
+/post/ajax-with-xmlhttp-italian/                     https://web.archive.org/web/20060715004104/http://korn88.altervista.org/XMLHTTP.html  301
+
+# Legacy feeds, tags & pagination
+/feed/feed.xml                 /rss.xml                        301
+/feed/feed.json                /rss.xml                        301
+/feed                          /rss.xml                        301
+/feed/                         /rss.xml                        301
+/tag/functional%20programming  /tag/functional-programming/    301
+/tag/functional%20programming/ /tag/functional-programming/    301
+/tag/italian                   /                               301
+/tag/italian/                  /                               301
+/tag/devto                     /                               301
+/tag/devto/                    /                               301
+/page/*                        /                               301

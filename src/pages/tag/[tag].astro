@@ -1,0 +1,67 @@
+---
+import PostList from "../../components/PostList.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import type { TagSummary } from "../../lib/post-model.ts";
+import {
+  getAllTags,
+  getPostsForTag,
+  getPublishedPosts,
+  type BlogPost,
+} from "../../lib/posts.ts";
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = getAllTags(posts);
+
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      tag,
+      posts: getPostsForTag(posts, tag.slug),
+      allTags: tags,
+    },
+  }));
+}
+
+interface Props {
+  readonly tag: TagSummary;
+  readonly posts: readonly BlogPost[];
+  readonly allTags: readonly TagSummary[];
+}
+
+const { tag, posts, allTags } = Astro.props;
+const countLabel = posts.length === 1 ? "1 article" : `${posts.length} articles`;
+---
+
+<BaseLayout
+  title={`#${tag.label}`}
+  description={`Articles tagged #${tag.label} on trappi.dev.`}
+>
+  <a class="back-link" href="/">← All writing</a>
+
+  <header class="page-header">
+    <h1>#{tag.label}</h1>
+    <p class="page-lead tabular">{countLabel}</p>
+  </header>
+
+  <PostList posts={posts} activeTag={tag.slug} />
+
+  <aside class="tag-directory" aria-label="All tags">
+    <h2 class="tag-directory-title">All topics</h2>
+    <ul class="tag-directory-list">
+      {
+        allTags.map((item) => (
+          <li class="tag-directory-item">
+            <a
+              href={`/tag/${item.slug}/`}
+              aria-current={item.slug === tag.slug ? "page" : undefined}
+            >
+              <span>#{item.label}</span>
+              <span class="tag-count">{item.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </aside>
+</BaseLayout>

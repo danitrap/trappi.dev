@@ -1,60 +1,50 @@
-# 11r
+# trappi.dev
 
-America's favorite [Eleventy](https://www.11ty.dev) blog template.
+Personal engineering blog by Daniele Trapani, built with [Astro](https://astro.build/) (static output in `dist/`, deployed on Netlify).
 
-[View the demo 👀...](https://reeseschultz.github.io/11r/)
+## Commands
 
-## Features
+- `npm run dev` — start local dev server
+- `npm run check` — run `astro check` (TypeScript + Content Collections + templates)
+- `npm test` — run pure domain unit tests (`node --test`)
+- `npm run build` — build static site into `dist/`
+- `npm run preview` — preview the built `dist/` site locally
+- `npm run verify` — run `check`, `test`, and `build`
 
-- [Eleventy](https://www.11ty.dev) for static site generation. See `.eleventy.js`.
-- [Nunjucks](https://mozilla.github.io/nunjucks/) for templating.
-- [TailwindCSS](https://tailwindcss.com/) for utility-first styling. See `tailwind.config.js` and `src/styles/tailwind.css`.
-- [markdown-it-anchor](https://www.npmjs.com/package/markdown-it-anchor) for generating anchors for headings.
-- [eleventy-plugin-nesting-toc](https://www.npmjs.com/package/eleventy-plugin-nesting-toc) for generating tables of contents from anchors. See [this page](https://reeseschultz.github.io/11r/post/lorem-ipsum/) for a demo.
-- [Prism](https://prismjs.com/) syntax highlighting for code with copy button scripting included via [clipboard.js](https://clipboardjs.com/). See `src/styles/base.css` for the theme; and `src/scripts/copy.js`, which is used by `main.js`.
-- [Rollup](https://rollupjs.org) for bundling and compiling. See `rollup.config.js`.
-- JavaScript-based privacy policy notice dismissal handling. See `src/scripts/privacy-policy.js`, which is used by `main.js`.
-- [Tags](https://www.11ty.dev/docs/collections/).
-- [Pagination](https://www.11ty.dev/docs/pagination/).
-- Deploy script for [GitHub Pages](https://pages.github.com/) via `deploy.sh`, using the `gh-pages` branch. Be sure to edit said script to work with your repository. Remember to also configure the repository appropriately.
-- Exemplary [Flexbox](https://css-tricks.com/snippets/css/a-guide-to-flexbox/) usage.
-- SEO mostly done for you. Ensure you replace the data referenced in `src/globals/site.json`, including the images in `public/`.
+## Project Structure
 
-## Setup
+- `src/content/posts/*.md` — Markdown articles validated by the Zod schema in `src/content.config.ts`
+- `src/content.config.ts` — Content Collection schema (`posts`)
+- `src/lib/` — site config (`site.ts`), formatters (`format.ts`), TOC builder (`toc.ts`), and typed post domain layer (`post-model.ts`, `posts.ts`)
+- `src/pages/` — routes (`/`, `/post/[slug]/`, `/tag/[tag]/`, `/projects/`, `/about/`, `/privacy-policy/`, `/rss.xml`, `/404.html`)
+- `src/styles/` — design tokens (`tokens.css`), layout (`global.css`), and article prose + Shiki dual-theme styles (`prose.css`)
+- `public/_redirects` — Netlify 301 redirects for legacy Eleventy URLs (`/post/...-or-.../`, `/feed/feed.xml`, etc.)
 
-1. `git clone git@github.com:reeseschultz/11r.git`
-1. `cd 11r && npm i`
-1. `npm run dev` to serve the site.
-1. `npm run build` to build the site.
-1. `./deploy.sh` to deploy the site to GitHub Pages (includes build).
+## Writing & Publishing Posts (for Authors / Editore)
 
-## Tag Styling
+Add a Markdown file in `src/content/posts/<slug>.md`. The filename (without `.md`) becomes the default URL slug `/post/<slug>/` unless overridden with `slug`.
 
-Tags are styled in `src/styles/tags.css`. Coloring custom tags works as such:
+### Frontmatter Schema
 
-```css
-...
-
-.tag.beer {
-  @apply bg-blue-500;
-}
-
-.tag.spirituality {
-  @apply bg-indigo-500;
-}
-
-.tag.orcas {
-  @apply bg-purple-500;
-}
-
-...
+```yaml
+---
+title: "Post title"
+excerpt: "One- or two-sentence summary shown in listings, RSS, and social cards."
+date: 2026-12-16
+updatedDate: 2026-12-16      # optional
+tags:
+  - typescript
+  - effect
+lang: en                     # optional: "en" (default) | "it" (renders [IT] badge)
+draft: false                 # optional: true hides post from listings, routes, and RSS
+externalLink: https://...    # optional: links directly out with ↗ instead of generating /post/<slug>/
+slug: custom-url-slug        # optional: lowercase kebab-case override
+---
 ```
 
-## Credits
+### Editorial Notes
 
-- The code copying script was adapted from [https://codepen.io/wilbo/pen/xRVLOj](https://codepen.io/wilbo/pen/xRVLOj) by [Wilbert Schepenaar](https://wilbert.dev/).
-- SEO handling was inspired from [Skeleventy](https://github.com/josephdyer/skeleventy) by [Joseph Dyer](https://github.com/josephdyer).
-
-## License
-
-All contributions to this repository are licensed under [MIT](https://github.com/reeseschultz/11r/blob/master/LICENSE).
+- Use lowercase kebab-case tags (e.g. `functional-programming`, `type-level-programming`). Do not include Eleventy's legacy `post` or `italian` tags — set `lang: it` for Italian articles instead.
+- A Table of Contents is rendered automatically for native posts containing 3 or more headings (`##`–`####`).
+- Code fences are highlighted at build time with Shiki (`vitesse-light` / `vitesse-dark`) and include a zero-dependency Copy button.
+- Before pushing to `release`, run `npm run verify` and confirm `dist/rss.xml` and `dist/sitemap-index.xml` build cleanly.

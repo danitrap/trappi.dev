@@ -1,0 +1,22 @@
+---
+import PostList from "../components/PostList.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getPublishedPosts } from "../lib/posts.ts";
+import { SITE } from "../lib/site.ts";
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout description={SITE.description}>
+  <section class="intro" aria-label="Introduction">
+    <h1>Notes on TypeScript, functional systems, and software craft.</h1>
+    <p>
+      I&rsquo;m {SITE.author.name}, a {SITE.author.role}. I write about TypeScript,
+      Effect, React, Rust, and AI engineering.
+    </p>
+  </section>
+
+  <section aria-label="Articles">
+    <PostList posts={posts} />
+  </section>
+</BaseLayout>

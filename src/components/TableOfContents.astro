@@ -1,0 +1,26 @@
+---
+import type { TocResult } from "../lib/toc.ts";
+
+export interface Props {
+  readonly toc: TocResult;
+}
+
+const { toc } = Astro.props;
+---
+
+{
+  toc.kind === "visible" && (
+    <details class="toc" open>
+      <summary>Table of contents</summary>
+      <nav aria-label="Table of contents">
+        <ol class="toc-list">
+          {toc.items.map((item) => (
+            <li class={`toc-item toc-level-${item.level}`}>
+              <a href={`#${item.slug}`}>{item.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  )
+}

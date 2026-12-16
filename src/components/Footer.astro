@@ -1,0 +1,17 @@
+---
+import { SITE } from "../lib/site.ts";
+
+const year = new Date().getUTCFullYear();
+---
+
+<footer class="site-footer">
+  <div class="shell site-footer-inner">
+    <p>&copy; {year} {SITE.author.name}</p>
+    <div class="footer-links">
+      <a href={SITE.author.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={SITE.author.xUrl} target="_blank" rel="noopener noreferrer">X</a>
+      <a href="/rss.xml">RSS</a>
+      <a href="/privacy-policy/">Privacy</a>
+    </div>
+  </div>
+</footer>

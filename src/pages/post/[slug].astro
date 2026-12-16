@@ -1,0 +1,173 @@
+---
+import { render } from "astro:content";
+import TableOfContents from "../../components/TableOfContents.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  formatIsoDate,
+  formatLongDate,
+  isSameCalendarDay,
+} from "../../lib/format.ts";
+import {
+  getAdjacentPosts,
+  getInternalPosts,
+  type BlogInternalPost,
+} from "../../lib/posts.ts";
+import { buildToc } from "../../lib/toc.ts";
+
+export async function getStaticPaths() {
+  const internalPosts = await getInternalPosts();
+  return internalPosts.map((post) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      adjacent: getAdjacentPosts(internalPosts, post.slug),
+    },
+  }));
+}
+
+interface Props {
+  readonly post: BlogInternalPost;
+  readonly adjacent: ReturnType<typeof getAdjacentPosts>;
+}
+
+const { post, adjacent } = Astro.props;
+const { Content, headings } = await render(post.entry);
+const toc = buildToc(headings);
+const hasDistinctUpdate =
+  post.updatedDate !== undefined && !isSameCalendarDay(post.date, post.updatedDate);
+---
+
+<BaseLayout
+  title={post.title}
+  description={post.excerpt}
+  lang={post.lang}
+  ogType="article"
+  article={{
+    publishedTime: post.date.toISOString(),
+    modifiedTime: post.updatedDate?.toISOString(),
+    tags: post.tags.map((tag) => tag.label),
+  }}
+>
+  <article>
+    <a class="back-link" href="/">← Writing</a>
+
+    <header class="article-header">
+      <div class="article-title-row">
+        <h1>{post.title}</h1>
+        {post.lang === "it" && (
+          <span class="lang-badge" aria-label="Written in Italian">
+            [IT]
+          </span>
+        )}
+      </div>
+
+      <p class="article-excerpt">{post.excerpt}</p>
+
+      <div class="article-meta">
+        <time datetime={formatIsoDate(post.date)}>{formatLongDate(post.date)}</time>
+        {hasDistinctUpdate && post.updatedDate && (
+          <>
+            <span class="meta-sep" aria-hidden="true">
+              ·
+            </span>
+            <span>
+              Updated{" "}
+              <time datetime={formatIsoDate(post.updatedDate)}>
+                {formatLongDate(post.updatedDate)}
+              </time>
+            </span>
+          </>
+        )}
+        <span class="meta-sep" aria-hidden="true">
+          ·
+        </span>
+        <span class="tabular">{post.readingTimeMinutes} min read</span>
+      </div>
+
+      {post.tags.length > 0 && (
+        <ul class="tag-list article-tags" aria-label="Tags">
+          {post.tags.map((tag) => (
+            <li>
+              <a class="tag-link" href={`/tag/${tag.slug}/`}>{tag.label}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </header>
+
+    <TableOfContents toc={toc} />
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {(adjacent.newer || adjacent.older) && (
+      <nav class="post-nav" aria-label="Article navigation">
+        <div class="post-nav-slot">
+          {adjacent.older && (
+            <>
+              <span class="post-nav-label">← Previous</span>
+              <a class="post-nav-link" href={adjacent.older.href}>
+                {adjacent.older.title}
+              </a>
+            </>
+          )}
+        </div>
+        <div class="post-nav-slot post-nav-slot--next">
+          {adjacent.newer && (
+            <>
+              <span class="post-nav-label">Next →</span>
+              <a class="post-nav-link" href={adjacent.newer.href}>
+                {adjacent.newer.title}
+              </a>
+            </>
+          )}
+        </div>
+      </nav>
+    )}
+  </article>
+
+  <script is:inline>
+    (() => {
+      if (!navigator.clipboard) return;
+      const blocks = document.querySelectorAll(".prose pre.astro-code");
+      for (const pre of blocks) {
+        if (!(pre instanceof HTMLPreElement) || !pre.parentNode) continue;
+
+        const shell = document.createElement("div");
+        shell.className = "code-block-shell";
+        pre.parentNode.insertBefore(shell, pre);
+        shell.appendChild(pre);
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "copy-code-btn";
+        button.textContent = "Copy";
+        button.setAttribute("aria-label", "Copy code to clipboard");
+
+        let resetTimer = 0;
+        button.addEventListener("click", async () => {
+          const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+          try {
+            await navigator.clipboard.writeText(code);
+            button.textContent = "Copied";
+            button.dataset.copied = "true";
+            window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
+              button.textContent = "Copy";
+              delete button.dataset.copied;
+            }, 1800);
+          } catch {
+            button.textContent = "Failed";
+            window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
+              button.textContent = "Copy";
+            }, 1800);
+          }
+        });
+
+        shell.appendChild(button);
+      }
+    })();
+  </script>
+</BaseLayout>

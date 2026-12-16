@@ -1,0 +1,65 @@
+---
+import { formatIsoDate, formatShortDate, type TagSlug } from "../lib/format.ts";
+import type { BlogPost } from "../lib/posts.ts";
+
+export interface Props {
+  readonly posts: readonly BlogPost[];
+  readonly activeTag?: TagSlug;
+}
+
+const { posts, activeTag } = Astro.props;
+---
+
+<ol class="post-list">
+  {
+    posts.map((post) => {
+      const isExternal = post.kind === "external";
+      return (
+        <li class="post-item">
+          <div class="post-item-heading">
+            <a
+              class="post-item-title"
+              href={post.href}
+              target={isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+            >{post.title}{isExternal && <span class="external-arrow" aria-label="External article">↗</span>}</a>
+            {post.lang === "it" && (
+              <span class="lang-badge" aria-label="Written in Italian">[IT]</span>
+            )}
+          </div>
+
+          <p class="post-item-excerpt">{post.excerpt}</p>
+
+          <div class="post-meta-row">
+            <span class="post-meta-primary">
+              <time datetime={formatIsoDate(post.date)}>{formatShortDate(post.date)}</time>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              {post.kind === "internal" ? (
+                <span class="tabular">{post.readingTimeMinutes} min read</span>
+              ) : (
+                <span>{post.externalHost}</span>
+              )}
+            </span>
+
+            {post.tags.length > 0 && (
+              <>
+                <span class="meta-sep meta-sep--tags" aria-hidden="true">·</span>
+                <ul class="tag-list" aria-label="Tags">
+                  {post.tags.map((tag) => (
+                    <li>
+                      <a
+                        class="tag-link"
+                        href={`/tag/${tag.slug}/`}
+                        aria-current={activeTag === tag.slug ? "page" : undefined}
+                      >{tag.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </li>
+      );
+    })
+  }
+</ol>
