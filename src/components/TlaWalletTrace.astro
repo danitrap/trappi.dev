@@ -3,588 +3,858 @@ interface Props {
   title?: string;
 }
 
-const { title = "Interactive trace: WalletNaive (bug) vs WalletCAS (fixed)" } = Astro.props;
+const { title = "Explore the wallet race and its fixes" } = Astro.props;
 ---
 
-<figure class="twt-card" data-wallet-trace>
-  <header class="twt-header">
-    <div class="twt-eyebrow">{title}</div>
-    <div class="twt-modes" role="group" aria-label="Select TLA+ model">
-      <button type="button" class="twt-pill" data-twt-mode="naive" aria-pressed="true">
-        <code>WalletNaive.tla</code> · exit 12
+<figure class="twt-figure" data-wallet-trace>
+  <header class="twt-head">
+    <div class="twt-title">{title}</div>
+    <div class="twt-segmented" role="group" aria-label="Select TLA+ specification">
+      <button type="button" class="twt-seg-btn" data-twt-mode="naive" aria-pressed="true">
+        Naive
       </button>
-      <button type="button" class="twt-pill" data-twt-mode="cas" aria-pressed="false">
-        <code>WalletCAS.tla</code> · exit 0
+      <button type="button" class="twt-seg-btn" data-twt-mode="cas" aria-pressed="false">
+        CAS + Fair
+      </button>
+      <button type="button" class="twt-seg-btn" data-twt-mode="nofair" aria-pressed="false">
+        No Fairness
       </button>
     </div>
   </header>
 
-  <div class="twt-steps" data-twt-steps role="group" aria-label="Execution states"></div>
+  <div class="twt-stage-wrap">
+    <svg
+      class="twt-svg"
+      viewBox="0 0 640 182"
+      role="img"
+      aria-label="Interactive concurrency swimlane diagram for workers w1 and w2"
+      data-twt-svg
+    >
+      <defs>
+        <marker id="twt-arrow-retry" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1.5L6.5 4L1 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </marker>
+      </defs>
 
-  <div class="twt-state-grid" aria-live="polite">
-    <div class="twt-panel twt-panel--account" data-twt-account-box>
-      <div class="twt-panel-title">
-        <span>Shared account</span>
-        <span class="twt-version" data-twt-version></span>
-      </div>
-      <div class="twt-metrics">
-        <div class="twt-metric">
-          <span class="twt-metric-label">balance</span>
-          <code class="twt-metric-val" data-twt-balance>100</code>
-        </div>
-        <div class="twt-metric">
-          <span class="twt-metric-label">debited</span>
-          <code class="twt-metric-val" data-twt-debited>0</code>
-        </div>
-      </div>
-      <div class="twt-bar-track" aria-hidden="true">
-        <div class="twt-bar-fill" data-twt-bar></div>
-      </div>
-    </div>
+      <g data-twt-window></g>
+      <g data-twt-grid></g>
+      <g class="twt-playhead-beam" data-twt-playhead-beam>
+        <line x1="0" y1="20" x2="0" y2="168" class="twt-playhead-line" />
+      </g>
+      <g data-twt-arcs></g>
+      <g data-twt-nodes></g>
 
-    <div class="twt-panel">
-      <div class="twt-panel-title">
-        <span>Workers (debit <code>70</code> each)</span>
-      </div>
-      <div class="twt-workers">
-        <div class="twt-worker">
-          <div class="twt-worker-head">
-            <code>w1</code>
-            <span class="twt-status" data-twt-w1-pc>idle</span>
-          </div>
-          <div class="twt-worker-meta" data-twt-w1-meta></div>
-        </div>
-        <div class="twt-worker">
-          <div class="twt-worker-head">
-            <code>w2</code>
-            <span class="twt-status" data-twt-w2-pc>idle</span>
-          </div>
-          <div class="twt-worker-meta" data-twt-w2-meta></div>
-        </div>
-      </div>
+      <g class="twt-playhead" data-twt-playhead>
+        <rect x="-14" y="4" width="28" height="24" fill="transparent" />
+        <circle cx="0" cy="16" r="6" class="twt-playhead-knob" />
+        <circle cx="0" cy="16" r="2" class="twt-playhead-dot" />
+      </g>
+    </svg>
+
+    <div class="twt-playback">
+      <button type="button" class="twt-play-btn" data-twt-play aria-label="Replay trace">
+        <svg class="twt-ico twt-ico--play" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
+        </svg>
+        <svg class="twt-ico twt-ico--pause" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <rect x="4" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+          <rect x="9" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+        </svg>
+        <svg class="twt-ico twt-ico--replay" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <path
+            d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span data-twt-play-label>Replay</span>
+      </button>
+
+      <input
+        type="range"
+        class="twt-range"
+        min="0"
+        max="4"
+        step="1"
+        value="4"
+        aria-label="Scrub execution state"
+        data-twt-range
+      />
+
+      <span class="twt-step-counter" data-twt-step-label>S5/5</span>
     </div>
   </div>
 
-  <div class="twt-invariants" aria-live="polite">
-    <span class="twt-inv" data-twt-inv-nonneg>NonNegativeBalance</span>
-    <span class="twt-inv" data-twt-inv-cons>Conservation</span>
+  <!-- Compact Wallet Gauge -->
+  <div class="twt-wallet-strip" aria-live="polite">
+    <div class="twt-wallet-top">
+      <div class="twt-numbers">
+        <span class="twt-num-item">
+          <span class="twt-num-label">balance</span>
+          <output class="twt-num-val" data-twt-balance>-40</output>
+        </span>
+        <span class="twt-num-item">
+          <span class="twt-num-label">debited</span>
+          <output class="twt-num-val twt-num-val--muted" data-twt-debited>140</output>
+        </span>
+      </div>
+      <span class="twt-version-pill" data-twt-version hidden>v0</span>
+    </div>
+
+    <div class="twt-meter" aria-hidden="true">
+      <div class="twt-meter-neg-zone"></div>
+      <div class="twt-meter-zero"></div>
+      <div class="twt-meter-fill" data-twt-meter-fill></div>
+    </div>
+    <div class="twt-meter-scale" aria-hidden="true">
+      <span>−50</span>
+      <span class="twt-scale-zero">0</span>
+      <span>+100</span>
+    </div>
   </div>
 
-  <footer class="twt-footer">
+  <!-- Compact Invariants + Single-Sentence Explanation -->
+  <footer class="twt-footer" aria-live="polite">
+    <div class="twt-invariants">
+      <span class="twt-inv" data-twt-inv-nonneg data-state="ok">
+        <svg class="twt-inv-ico" viewBox="0 0 14 14" width="11" height="11" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-twt-inv-nonneg-txt>Balance ≥ 0</span>
+      </span>
+      <span class="twt-inv" data-twt-inv-cons data-state="ok">
+        <svg class="twt-inv-ico" viewBox="0 0 14 14" width="11" height="11" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-twt-inv-cons-txt>Conservation</span>
+      </span>
+      <span class="twt-inv" data-twt-inv-live data-state="ok">
+        <svg class="twt-inv-ico" viewBox="0 0 14 14" width="11" height="11" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-twt-inv-live-txt>Liveness</span>
+      </span>
+    </div>
     <p class="twt-note" data-twt-note></p>
-    <div class="twt-nav">
-      <button type="button" class="twt-nav-btn" data-twt-prev aria-label="Previous state">
-        ← Prev
-      </button>
-      <button type="button" class="twt-nav-btn" data-twt-next aria-label="Next state">
-        Next →
-      </button>
-    </div>
   </footer>
 </figure>
 
 <style>
-  .twt-card {
-    --ok-fg: #20633b;
-    --ok-bg: rgba(32, 99, 59, 0.1);
-    --ok-border: rgba(32, 99, 59, 0.3);
-    --err-fg: #9f2d20;
-    --err-bg: rgba(159, 45, 32, 0.1);
-    --err-border: rgba(159, 45, 32, 0.32);
-    --req-fg: #2f527a;
-    --req-bg: rgba(47, 82, 122, 0.1);
-    --req-border: rgba(47, 82, 122, 0.28);
+  .twt-figure {
+    --ok-fg: #1d6038;
+    --ok-bg: rgba(29, 96, 56, 0.1);
+    --ok-border: rgba(29, 96, 56, 0.28);
+    --err-fg: #a12a1d;
+    --err-bg: rgba(161, 42, 29, 0.11);
+    --err-border: rgba(161, 42, 29, 0.34);
+    --warn-fg: #8c5308;
+    --warn-bg: rgba(140, 83, 8, 0.11);
+    --warn-border: rgba(140, 83, 8, 0.34);
+    --w1-fg: #2c5282;
+    --w1-bg: rgba(44, 82, 130, 0.11);
+    --w1-border: rgba(44, 82, 130, 0.32);
 
     margin: 1.75rem 0;
-    padding: 1.15rem 1.2rem;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     font-family: var(--font-sans);
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.45;
+    overflow: hidden;
   }
 
-  :global(:root[data-theme="dark"]) .twt-card {
-    --ok-fg: #6bd194;
-    --ok-bg: rgba(107, 209, 148, 0.12);
-    --ok-border: rgba(107, 209, 148, 0.32);
-    --err-fg: #f08377;
-    --err-bg: rgba(240, 131, 119, 0.13);
-    --err-border: rgba(240, 131, 119, 0.34);
-    --req-fg: #8cb7e8;
-    --req-bg: rgba(140, 183, 232, 0.12);
-    --req-border: rgba(140, 183, 232, 0.3);
+  :global(:root[data-theme="dark"]) .twt-figure {
+    --ok-fg: #6fd397;
+    --ok-bg: rgba(111, 211, 151, 0.13);
+    --ok-border: rgba(111, 211, 151, 0.32);
+    --err-fg: #f28477;
+    --err-bg: rgba(242, 132, 119, 0.14);
+    --err-border: rgba(242, 132, 119, 0.36);
+    --warn-fg: #e8b054;
+    --warn-bg: rgba(232, 176, 84, 0.14);
+    --warn-border: rgba(232, 176, 84, 0.35);
+    --w1-fg: #8ab8ec;
+    --w1-bg: rgba(138, 184, 236, 0.14);
+    --w1-border: rgba(138, 184, 236, 0.34);
   }
 
   @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .twt-card {
-      --ok-fg: #6bd194;
-      --ok-bg: rgba(107, 209, 148, 0.12);
-      --ok-border: rgba(107, 209, 148, 0.32);
-      --err-fg: #f08377;
-      --err-bg: rgba(240, 131, 119, 0.13);
-      --err-border: rgba(240, 131, 119, 0.34);
-      --req-fg: #8cb7e8;
-      --req-bg: rgba(140, 183, 232, 0.12);
-      --req-border: rgba(140, 183, 232, 0.3);
+    :global(:root:not([data-theme="light"])) .twt-figure {
+      --ok-fg: #6fd397;
+      --ok-bg: rgba(111, 211, 151, 0.13);
+      --ok-border: rgba(111, 211, 151, 0.32);
+      --err-fg: #f28477;
+      --err-bg: rgba(242, 132, 119, 0.14);
+      --err-border: rgba(242, 132, 119, 0.36);
+      --warn-fg: #e8b054;
+      --warn-bg: rgba(232, 176, 84, 0.14);
+      --warn-border: rgba(232, 176, 84, 0.35);
+      --w1-fg: #8ab8ec;
+      --w1-bg: rgba(138, 184, 236, 0.14);
+      --w1-border: rgba(138, 184, 236, 0.34);
     }
   }
 
-  .twt-card code {
-    font-family: var(--font-mono);
-    font-size: 0.82em;
-    background: transparent;
-    border: none;
-    padding: 0;
-    color: inherit;
-  }
-
-  .twt-header {
+  .twt-head {
+    padding: 0.9rem 1.1rem 0.85rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .twt-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    letter-spacing: 0.02em;
-    color: var(--fg-muted);
-    text-transform: uppercase;
-  }
-
-  .twt-modes {
-    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem 1rem;
     flex-wrap: wrap;
-    gap: 0.45rem;
   }
 
-  .twt-pill {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.32rem 0.62rem;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
+  .twt-title {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
     font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+
+  .twt-segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 8px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .twt-seg-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.77rem;
+    font-weight: 550;
+    padding: 0.3rem 0.65rem;
+    min-height: 30px;
+    border-radius: 6px;
+    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+    transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
       color 140ms var(--ease-out);
   }
 
-  .twt-pill:hover {
+  .twt-seg-btn:hover {
     color: var(--fg);
-    border-color: var(--border-strong);
   }
 
-  .twt-pill[aria-pressed="true"] {
+  .twt-seg-btn[aria-pressed="true"] {
     background-color: var(--accent-soft);
     border-color: var(--accent);
     color: var(--fg);
   }
 
-  .twt-steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.9rem;
+  /* SVG Stage */
+  .twt-stage-wrap {
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0.9rem 0.7rem;
   }
 
-  .twt-card :global(.twt-step-btn) {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.28rem 0.52rem;
+  .twt-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    touch-action: none;
+    overflow: visible;
+  }
+
+  .twt-playhead,
+  .twt-playhead-beam {
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .twt-playhead {
+    cursor: ew-resize;
+  }
+
+  .twt-playhead[data-dragging="true"],
+  .twt-playhead-beam[data-dragging="true"] {
+    transition: none;
+  }
+
+  .twt-playhead-line {
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-dasharray: 3 3;
+    opacity: 0.85;
+  }
+
+  .twt-playhead-knob {
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .twt-playhead-dot {
+    fill: var(--accent);
+  }
+
+  .twt-figure :global(.twt-lane-label) {
     font-family: var(--font-mono);
-    font-size: 0.73rem;
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--fg-secondary);
+  }
+
+  .twt-figure :global(.twt-tick-label) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    fill: var(--fg-muted);
+  }
+
+  .twt-figure :global(.twt-lane-rule) {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+
+  .twt-figure :global(.twt-tick-rule) {
+    stroke: var(--border);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    opacity: 0.65;
+  }
+
+  .twt-figure :global(.twt-node-g) {
     cursor: pointer;
+    transition: opacity 180ms var(--ease-out);
+  }
+
+  .twt-figure :global(.twt-node-rect) {
+    rx: 6;
+    ry: 6;
+    stroke-width: 1.4;
+  }
+
+  .twt-figure :global(.twt-node-text) {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .twt-figure :global(.twt-bal-chip) {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .twt-figure :global(.twt-window-rect) {
+    rx: 6;
+    ry: 6;
+  }
+
+  .twt-figure :global(.twt-window-label) {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  /* Inline Playback + Scrubber Bar */
+  .twt-playback {
+    margin-top: 0.55rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .twt-play-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    min-height: 30px;
+    min-width: 4.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.77rem;
+    font-weight: 550;
+    cursor: pointer;
+    flex-shrink: 0;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
 
-  .twt-card :global(.twt-step-btn[aria-current="step"]) {
+  .twt-play-btn:hover {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-    color: var(--fg);
+    background-color: var(--accent-soft);
+  }
+
+  .twt-ico[data-hidden="true"] {
+    display: none;
+  }
+
+  .twt-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .twt-step-counter {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
     font-weight: 600;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 2.6rem;
+    text-align: right;
   }
 
-  .twt-card :global(.twt-step-btn[data-bad="true"]) {
-    color: var(--err-fg);
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-  }
-
-  .twt-state-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-    margin-bottom: 0.8rem;
-  }
-
-  .twt-panel {
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.7rem 0.8rem;
+  /* Compact Wallet Gauge Strip */
+  .twt-wallet-strip {
+    padding: 0.75rem 1.1rem 0.7rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.4rem;
   }
 
-  .twt-panel--account[data-violated="true"] {
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-  }
-
-  .twt-panel-title {
+  .twt-wallet-top {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--fg-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-
-  .twt-version {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    text-transform: none;
-    color: var(--req-fg);
-  }
-
-  .twt-metrics {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
-  .twt-metric {
+  .twt-numbers {
     display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
+    align-items: baseline;
+    gap: 1.25rem;
   }
 
-  .twt-metric-label {
-    font-size: 0.72rem;
+  .twt-num-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .twt-num-label {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
     color: var(--fg-muted);
   }
 
-  .twt-metric-val {
+  .twt-num-val {
+    font-family: var(--font-mono);
     font-size: 1.25rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--fg);
+    transition: color 180ms var(--ease-out);
   }
 
-  .twt-panel--account[data-violated="true"] .twt-metric-val[data-twt-balance] {
+  .twt-num-val[data-neg="true"] {
     color: var(--err-fg);
   }
 
-  .twt-bar-track {
-    height: 6px;
+  .twt-num-val--muted {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--fg-secondary);
+  }
+
+  .twt-version-pill {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--w1-fg);
+    background-color: var(--w1-bg);
+    border: 1px solid var(--w1-border);
+    padding: 0.06rem 0.4rem;
+    border-radius: 4px;
+  }
+
+  .twt-version-pill[hidden] {
+    display: none;
+  }
+
+  .twt-meter {
+    position: relative;
+    height: 8px;
     border-radius: 999px;
-    background-color: var(--bg-elevated);
+    background-color: var(--bg);
     border: 1px solid var(--border);
     overflow: hidden;
   }
 
-  .twt-bar-fill {
-    height: 100%;
-    width: 100%;
-    background-color: var(--ok-fg);
-    transition: width 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  .twt-meter-neg-zone {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 33.333%;
+    background-color: var(--err-bg);
   }
 
-  .twt-panel--account[data-violated="true"] .twt-bar-fill {
+  .twt-meter-zero {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 33.333%;
+    width: 1.5px;
+    background-color: var(--fg-muted);
+    z-index: 2;
+  }
+
+  .twt-meter-fill {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 33.333%;
+    width: 66.667%;
+    border-radius: 999px;
+    background-color: var(--ok-fg);
+    transition: left 240ms cubic-bezier(0.16, 1, 0.3, 1), width 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms var(--ease-out);
+    z-index: 1;
+  }
+
+  .twt-meter-fill[data-neg="true"] {
     background-color: var(--err-fg);
   }
 
-  .twt-workers {
+  .twt-meter-scale {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  .twt-worker {
-    background-color: var(--bg-code);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.42rem 0.55rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.18rem;
-  }
-
-  .twt-worker-head {
-    display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    font-weight: 600;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
   }
 
-  .twt-status {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    padding: 0.08rem 0.4rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background-color: var(--bg);
+  .twt-scale-zero {
+    position: absolute;
+    left: 33.333%;
+    transform: translateX(-50%);
+    font-weight: 600;
     color: var(--fg-secondary);
   }
 
-  .twt-status[data-pc="committed"] {
-    color: var(--ok-fg);
-    background-color: var(--ok-bg);
-    border-color: var(--ok-border);
-  }
-
-  .twt-status[data-pc="checked"],
-  .twt-status[data-pc="read"] {
-    color: var(--req-fg);
-    background-color: var(--req-bg);
-    border-color: var(--req-border);
-  }
-
-  .twt-status[data-pc="rejected"] {
-    color: var(--accent);
-    background-color: var(--accent-soft);
-    border-color: var(--accent);
-  }
-
-  .twt-worker-meta {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--fg-muted);
+  /* Compact Footer */
+  .twt-footer {
+    padding: 0.7rem 1.1rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
   }
 
   .twt-invariants {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-bottom: 0.85rem;
+    align-items: center;
+    gap: 0.35rem 0.55rem;
   }
 
   .twt-inv {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    font-weight: 600;
-    padding: 0.16rem 0.5rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--ok-border);
-    background-color: var(--ok-bg);
-    color: var(--ok-fg);
-  }
-
-  .twt-inv[data-ok="false"] {
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-    color: var(--err-fg);
-  }
-
-  .twt-footer {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.85rem;
-    flex-wrap: wrap;
+    gap: 0.28rem;
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--ok-fg);
+    transition: color 180ms var(--ease-out);
+  }
+
+  .twt-inv[data-state="err"] {
+    color: var(--err-fg);
+    background-color: var(--err-bg);
+    border: 1px solid var(--err-border);
+    padding: 0.08rem 0.42rem;
+    border-radius: 4px;
+  }
+
+  .twt-inv[data-state="warn"] {
+    color: var(--warn-fg);
   }
 
   .twt-note {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     color: var(--fg-secondary);
-    flex: 1 1 18rem;
+    line-height: 1.45;
   }
 
-  .twt-nav {
-    display: inline-flex;
-    gap: 0.4rem;
-    flex-shrink: 0;
+  @media (max-width: 620px) {
+    .twt-head {
+      padding: 0.85rem 0.9rem 0.8rem;
+    }
+
+    .twt-segmented {
+      width: 100%;
+    }
+
+    .twt-seg-btn {
+      padding-inline: 0.4rem;
+      font-size: 0.75rem;
+    }
+
+    .twt-stage-wrap {
+      padding: 0.65rem 0.65rem 0.6rem;
+    }
+
+    .twt-wallet-strip,
+    .twt-footer {
+      padding-inline: 0.9rem;
+    }
   }
 
-  .twt-nav-btn {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.3rem 0.62rem;
-    font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
-  }
-
-  .twt-nav-btn:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    background-color: var(--bg-code);
-  }
-
-  .twt-nav-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  @media (max-width: 600px) {
-    .twt-state-grid {
-      grid-template-columns: 1fr;
+  @media (prefers-reduced-motion: reduce) {
+    .twt-playhead,
+    .twt-playhead-beam,
+    .twt-meter-fill {
+      transition: none !important;
     }
   }
 </style>
 
 <script>
-  type ModeKey = "naive" | "cas";
+  type ModeKey = "naive" | "cas" | "nofair";
 
-  interface WalletState {
+  interface TraceNode {
+    step: number;
+    lane: "w1" | "w2";
     label: string;
+    kind: "read" | "ok" | "err" | "warn";
+  }
+
+  interface WalletStep {
     balance: number;
     debited: number;
-    version: string;
-    w1Pc: string;
-    w1Meta: string;
-    w2Pc: string;
-    w2Meta: string;
+    version: string | null;
     nonNegOk: boolean;
+    liveState: "ok" | "warn" | "err";
+    liveLabel: string;
     note: string;
   }
 
-  const TRACES: Record<ModeKey, WalletState[]> = {
-    naive: [
-      {
-        label: "1. Init",
-        balance: 100,
-        debited: 0,
-        version: "no version lock",
-        w1Pc: "idle",
-        w1Meta: "ready to check balance",
-        w2Pc: "idle",
-        w2Meta: "ready to check balance",
-        nonNegOk: true,
-        note: "Both workers start idle with shared balance = 100.",
-      },
-      {
-        label: "2. Check(w1)",
-        balance: 100,
-        debited: 0,
-        version: "no version lock",
-        w1Pc: "checked",
-        w1Meta: "saw 100 >= 70 (pass)",
-        w2Pc: "idle",
-        w2Meta: "ready to check balance",
-        nonNegOk: true,
-        note: "w1 reads balance = 100, passes the guard, and has not debited yet.",
-      },
-      {
-        label: "3. Check(w2)",
-        balance: 100,
-        debited: 0,
-        version: "no version lock",
-        w1Pc: "checked",
-        w1Meta: "saw 100 >= 70 (pass)",
-        w2Pc: "checked",
-        w2Meta: "saw 100 >= 70 (pass)",
-        nonNegOk: true,
-        note: "w2 also reads balance = 100 before w1 writes. Both workers are now authorized.",
-      },
-      {
-        label: "4. Debit(w1)",
-        balance: 30,
-        debited: 70,
-        version: "no version lock",
-        w1Pc: "committed",
-        w1Meta: "subtracted 70",
-        w2Pc: "checked",
-        w2Meta: "still holds stale approval",
-        nonNegOk: true,
-        note: "w1 subtracts 70 (balance = 30). w2 is still in the checked state.",
-      },
-      {
-        label: "5. Debit(w2)",
-        balance: -40,
-        debited: 140,
-        version: "no version lock",
-        w1Pc: "committed",
-        w1Meta: "subtracted 70",
-        w2Pc: "committed",
-        w2Meta: "subtracted 70 (overdraft!)",
-        nonNegOk: false,
-        note: "w2 subtracts 70 from 30 -> balance = -40. NonNegativeBalance is violated (exit 12).",
-      },
-    ],
-    cas: [
-      {
-        label: "1. Init",
-        balance: 100,
-        debited: 0,
-        version: "version = 0",
-        w1Pc: "idle",
-        w1Meta: "seen: none",
-        w2Pc: "idle",
-        w2Meta: "seen: none",
-        nonNegOk: true,
-        note: "Account starts at balance = 100, version = 0.",
-      },
-      {
-        label: "2. Read(w1) & Read(w2)",
-        balance: 100,
-        debited: 0,
-        version: "version = 0",
-        w1Pc: "read",
-        w1Meta: "seenBalance = 100, seenVersion = 0",
-        w2Pc: "read",
-        w2Meta: "seenBalance = 100, seenVersion = 0",
-        nonNegOk: true,
-        note: "Both workers read the same snapshot (100, v0).",
-      },
-      {
-        label: "3. Commit(w1)",
-        balance: 30,
-        debited: 70,
-        version: "version = 1",
-        w1Pc: "committed",
-        w1Meta: "v0 == v0 -> committed, v -> 1",
-        w2Pc: "read",
-        w2Meta: "seenVersion = 0 (now stale)",
-        nonNegOk: true,
-        note: "w1 wins the CAS check (0 == 0), subtracts 70, and bumps version to 1.",
-      },
-      {
-        label: "4. Retry(w2)",
-        balance: 30,
-        debited: 70,
-        version: "version = 1",
-        w1Pc: "committed",
-        w1Meta: "done",
-        w2Pc: "idle",
-        w2Meta: "v0 != v1 -> retry",
-        nonNegOk: true,
-        note: "w2 fails the version check (0 != 1) and returns to idle instead of writing.",
-      },
-      {
-        label: "5. Read & Reject(w2)",
-        balance: 30,
-        debited: 70,
-        version: "version = 1",
-        w1Pc: "committed",
-        w1Meta: "done",
-        w2Pc: "rejected",
-        w2Meta: "re-read 30 < 70 -> rejected",
-        nonNegOk: true,
-        note: "w2 re-reads (30, v1), sees 30 < 70, and rejects cleanly. All invariants hold (exit 0).",
-      },
-    ],
+  interface ScenarioData {
+    steps: WalletStep[];
+    nodes: TraceNode[];
+    window?: { fromStep: number; toStep: number; label: string; tone: "err" | "ok" };
+    retryArc?: { fromStep: number; toStep: number; lane: "w2" };
+  }
+
+  const SCENARIOS: Record<ModeKey, ScenarioData> = {
+    naive: {
+      window: { fromStep: 1, toStep: 3, label: "STALE READ WINDOW", tone: "err" },
+      steps: [
+        {
+          balance: 100,
+          debited: 0,
+          version: null,
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "Both workers start idle with shared balance = 100.",
+        },
+        {
+          balance: 100,
+          debited: 0,
+          version: null,
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w1 checks balance = 100 >= 70, but has not written the debit yet.",
+        },
+        {
+          balance: 100,
+          debited: 0,
+          version: null,
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w2 slips into the gap and also reads 100, so both workers hold approval.",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: null,
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w1 commits its debit (balance = 30), while w2 still trusts its stale check.",
+        },
+        {
+          balance: -40,
+          debited: 140,
+          version: null,
+          nonNegOk: false,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w2 subtracts 70 from 30 and drives balance to -40, violating NonNegativeBalance (exit 12).",
+        },
+      ],
+      nodes: [
+        { step: 1, lane: "w1", label: "Check 100≥70", kind: "read" },
+        { step: 2, lane: "w2", label: "Check 100≥70", kind: "warn" },
+        { step: 3, lane: "w1", label: "Debit -70", kind: "ok" },
+        { step: 4, lane: "w2", label: "Debit -70", kind: "err" },
+      ],
+    },
+    cas: {
+      window: { fromStep: 1, toStep: 3, label: "VERSION LOCK", tone: "ok" },
+      retryArc: { fromStep: 4, toStep: 5, lane: "w2" },
+      steps: [
+        {
+          balance: 100,
+          debited: 0,
+          version: "v0",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "Wallet starts at balance = 100 with optimistic lock version 0.",
+        },
+        {
+          balance: 100,
+          debited: 0,
+          version: "v0",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w1 snapshots (balance = 100, v0).",
+        },
+        {
+          balance: 100,
+          debited: 0,
+          version: "v0",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w2 overlaps and reads the same snapshot (100, v0).",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w1 wins CAS (v0 == v0), debits 70, and bumps the version to v1.",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w2 sees v0 != v1, aborts the stale write, and returns to idle.",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "With weak fairness, w2 re-reads (30, v1) and rejects cleanly: all 14 states pass (exit 0).",
+        },
+      ],
+      nodes: [
+        { step: 1, lane: "w1", label: "Read (100, v0)", kind: "read" },
+        { step: 2, lane: "w2", label: "Read (100, v0)", kind: "read" },
+        { step: 3, lane: "w1", label: "CAS Commit v1", kind: "ok" },
+        { step: 4, lane: "w2", label: "CAS Fail", kind: "warn" },
+        { step: 5, lane: "w2", label: "Re-read & Reject", kind: "ok" },
+      ],
+    },
+    nofair: {
+      steps: [
+        {
+          balance: 100,
+          debited: 0,
+          version: "v0",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "Same CAS actions, but without WF_vars(Next) weak fairness.",
+        },
+        {
+          balance: 100,
+          debited: 0,
+          version: "v0",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "Both workers snapshot (100, v0).",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "ok",
+          liveLabel: "Liveness",
+          note: "w1 commits its debit and bumps version to v1.",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "warn",
+          liveLabel: "Liveness (pending)",
+          note: "w2 fails CAS and resets to idle, but nothing forces the scheduler to run it again.",
+        },
+        {
+          balance: 30,
+          debited: 70,
+          version: "v1",
+          nonNegOk: true,
+          liveState: "err",
+          liveLabel: "Liveness VIOLATED (exit 13)",
+          note: "Safety holds, yet w2 stutters forever without finishing. Add WF_vars(Next) to fix.",
+        },
+      ],
+      nodes: [
+        { step: 1, lane: "w1", label: "Read (100, v0)", kind: "read" },
+        { step: 1, lane: "w2", label: "Read (100, v0)", kind: "read" },
+        { step: 2, lane: "w1", label: "CAS Commit v1", kind: "ok" },
+        { step: 3, lane: "w2", label: "CAS Fail", kind: "warn" },
+        { step: 4, lane: "w2", label: "Stuttering…", kind: "err" },
+      ],
+    },
   };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const PAD_LEFT = 72;
+  const PAD_RIGHT = 62;
+  const STAGE_W = 640;
+  const LANE_Y = { w1: 48, w2: 104, bal: 154 };
+
+  function el<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number> = {},
+    text?: string
+  ): SVGElementTagNameMap[K] {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
 
   function initWalletTraces() {
     document.querySelectorAll<HTMLElement>("[data-wallet-trace]").forEach((root) => {
@@ -592,111 +862,434 @@ const { title = "Interactive trace: WalletNaive (bug) vs WalletCAS (fixed)" } = 
       root.dataset.bound = "true";
 
       let mode: ModeKey = "naive";
-      let idx = 4;
+      let stepIdx = 4;
+      let playing = false;
+      let playTimer: number | null = null;
+      let draggingPlayhead = false;
 
       const modeBtns = root.querySelectorAll<HTMLButtonElement>("[data-twt-mode]");
-      const stepsEl = root.querySelector<HTMLElement>("[data-twt-steps]");
-      const accountBox = root.querySelector<HTMLElement>("[data-twt-account-box]");
+      const playBtn = root.querySelector<HTMLButtonElement>("[data-twt-play]");
+      const playIco = root.querySelector<SVGElement>(".twt-ico--play");
+      const pauseIco = root.querySelector<SVGElement>(".twt-ico--pause");
+      const replayIco = root.querySelector<SVGElement>(".twt-ico--replay");
+      const playLabel = root.querySelector<HTMLElement>("[data-twt-play-label]");
+
+      const svg = root.querySelector<SVGSVGElement>("[data-twt-svg]");
+      const gridG = root.querySelector<SVGGElement>("[data-twt-grid]");
+      const windowG = root.querySelector<SVGGElement>("[data-twt-window]");
+      const arcsG = root.querySelector<SVGGElement>("[data-twt-arcs]");
+      const nodesG = root.querySelector<SVGGElement>("[data-twt-nodes]");
+      const playheadG = root.querySelector<SVGGElement>("[data-twt-playhead]");
+      const playheadBeamG = root.querySelector<SVGGElement>("[data-twt-playhead-beam]");
+
+      const rangeEl = root.querySelector<HTMLInputElement>("[data-twt-range]");
+      const stepLabelEl = root.querySelector<HTMLElement>("[data-twt-step-label]");
+
       const versionEl = root.querySelector<HTMLElement>("[data-twt-version]");
       const balanceEl = root.querySelector<HTMLElement>("[data-twt-balance]");
       const debitedEl = root.querySelector<HTMLElement>("[data-twt-debited]");
-      const barEl = root.querySelector<HTMLElement>("[data-twt-bar]");
-      const w1PcEl = root.querySelector<HTMLElement>("[data-twt-w1-pc]");
-      const w1MetaEl = root.querySelector<HTMLElement>("[data-twt-w1-meta]");
-      const w2PcEl = root.querySelector<HTMLElement>("[data-twt-w2-pc]");
-      const w2MetaEl = root.querySelector<HTMLElement>("[data-twt-w2-meta]");
+      const meterFillEl = root.querySelector<HTMLElement>("[data-twt-meter-fill]");
+
       const invNonNeg = root.querySelector<HTMLElement>("[data-twt-inv-nonneg]");
+      const invNonNegTxt = root.querySelector<HTMLElement>("[data-twt-inv-nonneg-txt]");
       const invCons = root.querySelector<HTMLElement>("[data-twt-inv-cons]");
+      const invLive = root.querySelector<HTMLElement>("[data-twt-inv-live]");
+      const invLiveTxt = root.querySelector<HTMLElement>("[data-twt-inv-live-txt]");
       const noteEl = root.querySelector<HTMLElement>("[data-twt-note]");
-      const prevBtn = root.querySelector<HTMLButtonElement>("[data-twt-prev]");
-      const nextBtn = root.querySelector<HTMLButtonElement>("[data-twt-next]");
+
+      function stepX(step: number, totalSteps: number): number {
+        const usable = STAGE_W - PAD_LEFT - PAD_RIGHT;
+        if (totalSteps <= 1) return PAD_LEFT;
+        return PAD_LEFT + (step / (totalSteps - 1)) * usable;
+      }
+
+      function xToNearestStep(svgX: number, totalSteps: number): number {
+        const usable = STAGE_W - PAD_LEFT - PAD_RIGHT;
+        const raw = ((svgX - PAD_LEFT) / usable) * (totalSteps - 1);
+        return Math.max(0, Math.min(totalSteps - 1, Math.round(raw)));
+      }
+
+      function clientToSvgX(clientX: number): number {
+        if (!svg) return PAD_LEFT;
+        const rect = svg.getBoundingClientRect();
+        if (rect.width === 0) return PAD_LEFT;
+        return ((clientX - rect.left) / rect.width) * STAGE_W;
+      }
+
+      function updatePlayButton() {
+        const total = SCENARIOS[mode].steps.length;
+        const atEnd = stepIdx >= total - 1;
+        if (playIco) playIco.setAttribute("data-hidden", String(playing || atEnd));
+        if (pauseIco) pauseIco.setAttribute("data-hidden", String(!playing));
+        if (replayIco) replayIco.setAttribute("data-hidden", String(playing || !atEnd));
+        const label = playing ? "Pause" : atEnd ? "Replay" : "Play";
+        if (playLabel) playLabel.textContent = label;
+        playBtn?.setAttribute("aria-label", `${label} trace`);
+      }
+
+      function stopPlay() {
+        playing = false;
+        if (playTimer !== null) {
+          window.clearInterval(playTimer);
+          playTimer = null;
+        }
+        updatePlayButton();
+      }
+
+      function startPlay() {
+        const scen = SCENARIOS[mode];
+        if (stepIdx >= scen.steps.length - 1) {
+          stepIdx = 0;
+          render();
+        }
+        playing = true;
+        updatePlayButton();
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        playTimer = window.setInterval(() => {
+          const current = SCENARIOS[mode];
+          if (stepIdx < current.steps.length - 1) {
+            stepIdx += 1;
+            render();
+          } else {
+            stopPlay();
+          }
+        }, reduced ? 1050 : 850);
+      }
+
+      function setInvariantIcon(badge: HTMLElement | null, state: "ok" | "warn" | "err") {
+        if (!badge) return;
+        badge.dataset.state = state;
+        const path = badge.querySelector("path");
+        if (!path) return;
+        if (state === "err") {
+          path.setAttribute("d", "M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5");
+        } else if (state === "warn") {
+          path.setAttribute("d", "M7 3.2V7.6M7 10.5V10.6");
+        } else {
+          path.setAttribute("d", "M2.5 7.2L5.6 10.2L11.5 3.8");
+        }
+      }
+
+      function nodeColors(kind: TraceNode["kind"], active: boolean) {
+        if (kind === "err") {
+          return { fill: "var(--err-bg)", stroke: active ? "var(--err-fg)" : "var(--err-border)", text: "var(--err-fg)" };
+        }
+        if (kind === "ok") {
+          return { fill: "var(--ok-bg)", stroke: active ? "var(--ok-fg)" : "var(--ok-border)", text: "var(--ok-fg)" };
+        }
+        if (kind === "warn") {
+          return { fill: "var(--warn-bg)", stroke: active ? "var(--warn-fg)" : "var(--warn-border)", text: "var(--warn-fg)" };
+        }
+        return { fill: "var(--w1-bg)", stroke: active ? "var(--w1-fg)" : "var(--w1-border)", text: "var(--w1-fg)" };
+      }
+
+      function renderSvg(scen: ScenarioData) {
+        if (!gridG || !windowG || !arcsG || !nodesG || !playheadG) return;
+        const total = scen.steps.length;
+
+        gridG.innerHTML = "";
+        windowG.innerHTML = "";
+        arcsG.innerHTML = "";
+        nodesG.innerHTML = "";
+
+        [
+          { y: LANE_Y.w1, label: "w1" },
+          { y: LANE_Y.w2, label: "w2" },
+          { y: LANE_Y.bal, label: "wallet" },
+        ].forEach((l) => {
+          gridG.appendChild(el("text", { x: 6, y: l.y + 4, class: "twt-lane-label" }, l.label));
+          gridG.appendChild(
+            el("line", { x1: PAD_LEFT - 10, y1: l.y, x2: STAGE_W - 12, y2: l.y, class: "twt-lane-rule" })
+          );
+        });
+
+        scen.steps.forEach((st, i) => {
+          const x = stepX(i, total);
+          gridG.appendChild(el("line", { x1: x, y1: 24, x2: x, y2: 168, class: "twt-tick-rule" }));
+          gridG.appendChild(
+            el(
+              "text",
+              {
+                x,
+                y: 11,
+                "text-anchor": "middle",
+                class: "twt-tick-label",
+                style: i === stepIdx ? "fill: var(--fg); font-weight: 700;" : "",
+              },
+              `S${i + 1}`
+            )
+          );
+
+          const colHit = el("rect", {
+            x: x - 26,
+            y: 18,
+            width: 52,
+            height: 152,
+            fill: "transparent",
+            style: "cursor: pointer;",
+          });
+          colHit.addEventListener("click", () => {
+            stopPlay();
+            stepIdx = i;
+            render();
+          });
+          gridG.appendChild(colHit);
+
+          const reached = i <= stepIdx;
+          const isBad = !st.nonNegOk;
+          const chipW = 44;
+          const chipG = el("g", { opacity: reached ? 1 : 0.42, style: "cursor: pointer;" });
+          chipG.appendChild(
+            el("rect", {
+              x: x - chipW / 2,
+              y: LANE_Y.bal - 10,
+              width: chipW,
+              height: 20,
+              rx: 5,
+              fill: isBad ? "var(--err-bg)" : i === stepIdx ? "var(--accent-soft)" : "var(--bg-elevated)",
+              stroke: isBad ? "var(--err-fg)" : i === stepIdx ? "var(--accent)" : "var(--border)",
+              "stroke-width": i === stepIdx ? 1.5 : 1,
+            })
+          );
+          chipG.appendChild(
+            el(
+              "text",
+              {
+                x,
+                y: LANE_Y.bal + 3.5,
+                "text-anchor": "middle",
+                class: "twt-bal-chip",
+                fill: isBad ? "var(--err-fg)" : "var(--fg)",
+              },
+              String(st.balance)
+            )
+          );
+          chipG.addEventListener("click", () => {
+            stopPlay();
+            stepIdx = i;
+            render();
+          });
+          gridG.appendChild(chipG);
+        });
+
+        if (scen.window) {
+          const x1 = stepX(scen.window.fromStep, total) - 16;
+          const x2 = stepX(scen.window.toStep, total) + 16;
+          const isErr = scen.window.tone === "err";
+          windowG.appendChild(
+            el("rect", {
+              x: x1,
+              y: 26,
+              width: Math.max(24, x2 - x1),
+              height: 100,
+              class: "twt-window-rect",
+              fill: isErr ? "var(--err-bg)" : "var(--ok-bg)",
+              stroke: isErr ? "var(--err-border)" : "var(--ok-border)",
+              "stroke-width": 1,
+              "stroke-dasharray": "4 3",
+              opacity: stepIdx >= scen.window.fromStep ? 0.9 : 0.35,
+            })
+          );
+          windowG.appendChild(
+            el(
+              "text",
+              {
+                x: (x1 + x2) / 2,
+                y: 80,
+                "text-anchor": "middle",
+                class: "twt-window-label",
+                fill: isErr ? "var(--err-fg)" : "var(--ok-fg)",
+              },
+              scen.window.label
+            )
+          );
+        }
+
+        if (scen.retryArc) {
+          const rx1 = stepX(scen.retryArc.fromStep, total);
+          const rx2 = stepX(scen.retryArc.toStep, total);
+          const y = LANE_Y[scen.retryArc.lane] - 16;
+          const midX = (rx1 + rx2) / 2;
+          arcsG.appendChild(
+            el("path", {
+              d: `M ${rx1} ${y} Q ${midX} ${y - 20} ${rx2 - 6} ${y - 2}`,
+              fill: "none",
+              stroke: "var(--warn-fg)",
+              "stroke-width": 1.5,
+              "stroke-dasharray": "4 2.5",
+              "marker-end": "url(#twt-arrow-retry)",
+              opacity: stepIdx >= scen.retryArc.fromStep ? 1 : 0.35,
+            })
+          );
+        }
+
+        scen.nodes.forEach((n) => {
+          const x = stepX(n.step, total);
+          const y = LANE_Y[n.lane];
+          const reached = n.step <= stepIdx;
+          const isCurrent = n.step === stepIdx;
+          const colors = nodeColors(n.kind, isCurrent);
+          const pillW = Math.max(74, n.label.length * 6.2 + 14);
+
+          const g = el("g", { class: "twt-node-g", opacity: reached ? 1 : 0.45 });
+          g.appendChild(
+            el("rect", {
+              x: x - pillW / 2,
+              y: y - 13,
+              width: pillW,
+              height: 26,
+              fill: "var(--bg)",
+              rx: 6,
+            })
+          );
+          g.appendChild(
+            el("rect", {
+              x: x - pillW / 2,
+              y: y - 13,
+              width: pillW,
+              height: 26,
+              class: "twt-node-rect",
+              fill: colors.fill,
+              stroke: colors.stroke,
+            })
+          );
+          g.appendChild(
+            el(
+              "text",
+              {
+                x,
+                y: y + 3.5,
+                "text-anchor": "middle",
+                class: "twt-node-text",
+                fill: colors.text,
+              },
+              n.label
+            )
+          );
+          g.addEventListener("click", () => {
+            stopPlay();
+            stepIdx = n.step;
+            render();
+          });
+          nodesG.appendChild(g);
+        });
+
+        const px = stepX(stepIdx, total);
+        playheadG.style.transform = `translateX(${px}px)`;
+        if (playheadBeamG) playheadBeamG.style.transform = `translateX(${px}px)`;
+      }
 
       function render() {
-        const list = TRACES[mode];
-        const snap = list[idx];
-        if (!snap) return;
+        const scen = SCENARIOS[mode];
+        if (stepIdx >= scen.steps.length) stepIdx = scen.steps.length - 1;
+        const st = scen.steps[stepIdx];
+        if (!st) return;
 
         modeBtns.forEach((btn) => {
           btn.setAttribute("aria-pressed", String(btn.dataset.twtMode === mode));
         });
 
-        if (stepsEl) {
-          stepsEl.innerHTML = "";
-          list.forEach((item, i) => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "twt-step-btn";
-            btn.textContent = item.label;
-            if (i === idx) btn.setAttribute("aria-current", "step");
-            if (!item.nonNegOk) btn.dataset.bad = "true";
-            btn.addEventListener("click", () => {
-              idx = i;
-              render();
-            });
-            stepsEl.appendChild(btn);
-          });
+        renderSvg(scen);
+
+        if (rangeEl) {
+          rangeEl.max = String(scen.steps.length - 1);
+          rangeEl.value = String(stepIdx);
+        }
+        if (stepLabelEl) {
+          stepLabelEl.textContent = `S${stepIdx + 1}/${scen.steps.length}`;
         }
 
-        if (accountBox) accountBox.dataset.violated = String(!snap.nonNegOk);
-        if (versionEl) versionEl.textContent = snap.version;
-        if (balanceEl) balanceEl.textContent = String(snap.balance);
-        if (debitedEl) debitedEl.textContent = String(snap.debited);
-        if (barEl) {
-          const pct = snap.balance < 0 ? 100 : Math.max(0, Math.min(100, snap.balance));
-          barEl.style.width = `${pct}%`;
+        if (versionEl) {
+          versionEl.hidden = st.version === null;
+          if (st.version) versionEl.textContent = `version ${st.version}`;
         }
 
-        if (w1PcEl) {
-          w1PcEl.textContent = snap.w1Pc;
-          w1PcEl.dataset.pc = snap.w1Pc;
+        if (balanceEl) {
+          balanceEl.textContent = String(st.balance);
+          balanceEl.dataset.neg = String(st.balance < 0);
         }
-        if (w1MetaEl) w1MetaEl.textContent = snap.w1Meta;
+        if (debitedEl) debitedEl.textContent = String(st.debited);
 
-        if (w2PcEl) {
-          w2PcEl.textContent = snap.w2Pc;
-          w2PcEl.dataset.pc = snap.w2Pc;
-        }
-        if (w2MetaEl) w2MetaEl.textContent = snap.w2Meta;
-
-        if (invNonNeg) {
-          invNonNeg.dataset.ok = String(snap.nonNegOk);
-          invNonNeg.textContent = snap.nonNegOk
-            ? "✓ NonNegativeBalance (balance >= 0)"
-            : "✗ NonNegativeBalance VIOLATED (-40 < 0)";
-        }
-        if (invCons) {
-          invCons.dataset.ok = "true";
-          invCons.textContent = `✓ Conservation (${snap.balance} + ${snap.debited} = 100)`;
+        if (meterFillEl) {
+          const clamped = Math.max(-50, Math.min(100, st.balance));
+          const zeroPct = 33.333;
+          if (clamped >= 0) {
+            meterFillEl.style.left = `${zeroPct}%`;
+            meterFillEl.style.width = `${(clamped / 150) * 100}%`;
+            meterFillEl.dataset.neg = "false";
+          } else {
+            const w = (Math.abs(clamped) / 150) * 100;
+            meterFillEl.style.left = `${zeroPct - w}%`;
+            meterFillEl.style.width = `${w}%`;
+            meterFillEl.dataset.neg = "true";
+          }
         }
 
-        if (noteEl) noteEl.textContent = snap.note;
-        if (prevBtn) prevBtn.disabled = idx === 0;
-        if (nextBtn) nextBtn.disabled = idx === list.length - 1;
+        setInvariantIcon(invNonNeg, st.nonNegOk ? "ok" : "err");
+        if (invNonNegTxt) {
+          invNonNegTxt.textContent = st.nonNegOk ? "Balance ≥ 0" : "Balance ≥ 0 VIOLATED (exit 12)";
+        }
+        setInvariantIcon(invCons, "ok");
+        setInvariantIcon(invLive, st.liveState);
+        if (invLiveTxt) invLiveTxt.textContent = st.liveLabel;
+        if (noteEl) noteEl.textContent = st.note;
+
+        updatePlayButton();
       }
 
       modeBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
-          const nextMode = btn.dataset.twtMode as ModeKey | undefined;
-          if (nextMode === "naive" || nextMode === "cas") {
-            mode = nextMode;
-            idx = TRACES[mode].length - 1;
-            render();
-          }
+          const next = btn.dataset.twtMode as ModeKey | undefined;
+          if (!next || !(next in SCENARIOS)) return;
+          stopPlay();
+          mode = next;
+          stepIdx = SCENARIOS[mode].steps.length - 1;
+          render();
         });
       });
 
-      prevBtn?.addEventListener("click", () => {
-        if (idx > 0) {
-          idx -= 1;
+      playBtn?.addEventListener("click", () => {
+        if (playing) stopPlay();
+        else startPlay();
+      });
+
+      rangeEl?.addEventListener("input", () => {
+        stopPlay();
+        stepIdx = Number(rangeEl.value);
+        render();
+      });
+
+      playheadG?.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stopPlay();
+        draggingPlayhead = true;
+        playheadG.dataset.dragging = "true";
+        if (playheadBeamG) playheadBeamG.dataset.dragging = "true";
+        playheadG.setPointerCapture(e.pointerId);
+      });
+
+      playheadG?.addEventListener("pointermove", (e) => {
+        if (!draggingPlayhead) return;
+        const total = SCENARIOS[mode].steps.length;
+        const x = Math.max(PAD_LEFT, Math.min(STAGE_W - PAD_RIGHT, clientToSvgX(e.clientX)));
+        playheadG.style.transform = `translateX(${x}px)`;
+        if (playheadBeamG) playheadBeamG.style.transform = `translateX(${x}px)`;
+        const nearest = xToNearestStep(x, total);
+        if (nearest !== stepIdx) {
+          stepIdx = nearest;
           render();
         }
       });
 
-      nextBtn?.addEventListener("click", () => {
-        if (idx < TRACES[mode].length - 1) {
-          idx += 1;
-          render();
+      playheadG?.addEventListener("pointerup", (e) => {
+        if (!draggingPlayhead) return;
+        draggingPlayhead = false;
+        playheadG.dataset.dragging = "false";
+        if (playheadBeamG) playheadBeamG.dataset.dragging = "false";
+        if (playheadG.hasPointerCapture(e.pointerId)) {
+          playheadG.releasePointerCapture(e.pointerId);
         }
+        render();
       });
 
       render();
