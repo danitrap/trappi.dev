@@ -37,7 +37,7 @@ export function slugifySegment(raw: string): string {
 }
 
 export function toPostSlug(raw: string): PostSlug {
-  const normalized = slugifySegment(raw.replace(/\.md$/i, ""));
+  const normalized = slugifySegment(raw.replace(/\.mdx?$/i, ""));
   if (!isPostSlug(normalized)) {
     throw new Error(`Invalid post slug derived from "${raw}"`);
   }
@@ -84,6 +84,8 @@ export function estimateReadingTimeMinutes(markdownBody: string): number {
   });
 
   const plainText = withoutCodeFences
+    .replace(/^\s*(?:import|export)\s+.*$/gm, " ")
+    .replace(/<[^>]+>/g, " ")
     .replace(/`[^`]*`/g, " word ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")

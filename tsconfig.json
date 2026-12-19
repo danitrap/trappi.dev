@@ -5,6 +5,9 @@
   "compilerOptions": {
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@components/*": ["./src/components/*"]
+    }
   }
 }
