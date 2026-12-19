@@ -1,0 +1,224 @@
+---
+title: "Model Checking Concurrency Bugs Before Writing Code with TLA+ and everystate"
+excerpt: "Use TLA+ and everystate to catch backend and frontend race conditions, prove safety and liveness, and run formal checks locally without a JVM."
+date: 2026-12-19
+tags:
+  - formal-verification
+  - tla-plus
+  - everystate
+  - concurrency
+lang: en
+draft: false
+---
+
+import FrontendRaceLab from "@components/FrontendRaceLab.astro";
+import TlaWalletTrace from "@components/TlaWalletTrace.astro";
+
+Concurrency bugs often pass unit tests and code review. Two requests arrive in the expected order during tests, so CI stays green. In production, their steps interleave and corrupt state.
+
+TLA+ finds these bugs before you write application code. You model states and atomic actions, and a model checker explores every reachable interleaving.
+
+Historically, running TLC required a Java runtime. **[everystate](https://github.com/mattzcarey/everystate)** (`v0.4.13`) is a TLC-compatible model checker in Rust and WebAssembly with no JVM dependency. Run it directly with `npx everystate` (or install via `npm`, `brew`, or `cargo`).
+
+## 1. Catch a Backend Race Condition
+
+Consider a wallet with balance `100`. Two workers (`w1` and `w2`) receive a debit of `70` at the same time.
+
+A naive implementation runs two separate steps: check `balance >= 70`, then subtract `70`. Model this flow in `WalletNaive.tla`:
+
+```tla
+---- MODULE WalletNaive ----
+EXTENDS Integers
+CONSTANTS Workers, InitialBalance, Amount
+VARIABLES balance, debited, pc
+vars == <<balance, debited, pc>>
+
+Init ==
+    /\ balance = InitialBalance /\ debited = 0
+    /\ pc = [w \in Workers |-> "idle"]
+
+CheckBalance(w) ==
+    /\ pc[w] = "idle"
+    /\ pc' = [pc EXCEPT ![w] = IF balance >= Amount THEN "checked" ELSE "rejected"]
+    /\ UNCHANGED <<balance, debited>>
+
+Debit(w) ==
+    /\ pc[w] = "checked"
+    /\ balance' = balance - Amount /\ debited' = debited + Amount
+    /\ pc' = [pc EXCEPT ![w] = "committed"]
+
+Done == /\ \A w \in Workers : pc[w] \in {"committed", "rejected"} /\ UNCHANGED vars
+Next == (\E w \in Workers : CheckBalance(w) \/ Debit(w)) \/ Done
+Spec == Init /\ [][Next]_vars
+
+NonNegativeBalance == balance >= 0
+Conservation == balance + debited = InitialBalance
+====
+```
+
+Pair it with `WalletNaive.cfg` (`Workers = {"w1", "w2"}`, `InitialBalance = 100`, `Amount = 70`, and `INVARIANT NonNegativeBalance` + `INVARIANT Conservation`), then run:
+
+```sh
+npx everystate WalletNaive.tla
+```
+
+Because `everystate` uses breadth-first search, it returns the shortest counterexample in 5 states and exits with status `12`:
+
+```text
+Error: Invariant NonNegativeBalance is violated.
+State 1: balance = 100, pc = [w1 |-> "idle", w2 |-> "idle"]
+State 2: CheckBalance("w1") -> pc[w1] = "checked"
+State 3: CheckBalance("w2") -> pc[w2] = "checked"
+State 4: Debit("w1")        -> balance = 30
+State 5: Debit("w2")        -> balance = -40
+13 states generated, 11 distinct states found.
+```
+
+Both workers read `100` before either commits. The balance drops to `-40`.
+
+## 2. Fix Safety, Then Prove Liveness
+
+To prevent the overdraft, add a `version` counter (`WalletCAS.tla`). Each worker reads `balance` and `version`, then commits only if `version` still matches `seenVersion[w]`. If another worker incremented `version`, the worker returns to `"idle"` and retries:
+
+```tla
+ReadState(w) ==
+    /\ pc[w] = "idle"
+    /\ seenBalance' = [seenBalance EXCEPT ![w] = balance]
+    /\ seenVersion' = [seenVersion EXCEPT ![w] = version]
+    /\ pc' = [pc EXCEPT ![w] = "read"]
+    /\ UNCHANGED <<balance, version, debited>>
+
+CommitOrRetry(w) ==
+    /\ pc[w] = "read"
+    /\ IF seenBalance[w] < Amount
+       THEN /\ pc' = [pc EXCEPT ![w] = "rejected"]
+            /\ UNCHANGED <<balance, version, debited, seenBalance, seenVersion>>
+       ELSE IF version = seenVersion[w]
+            THEN /\ balance' = balance - Amount /\ version' = version + 1
+                 /\ debited' = debited + Amount /\ pc' = [pc EXCEPT ![w] = "committed"]
+                 /\ UNCHANGED <<seenBalance, seenVersion>>
+            ELSE /\ pc' = [pc EXCEPT ![w] = "idle"]
+                 /\ UNCHANGED <<balance, version, debited, seenBalance, seenVersion>>
+
+EventuallyDone == \A w \in Workers : <>(pc[w] \in {"committed", "rejected"})
+SpecNoFairness == Init /\ [][Next]_vars
+SpecFair       == Init /\ [][Next]_vars /\ WF_vars(Next)
+```
+
+Step through both traces below to compare the five-state overdraft against the versioned retry:
+
+<TlaWalletTrace />
+
+Safety invariants (`NonNegativeBalance`, `Conservation`) prove that nothing bad happens. Liveness (`EventuallyDone`) proves that every worker eventually reaches `"committed"` or `"rejected"`.
+
+- With `SpecNoFairness`, all safety invariants pass, but `EventuallyDone` fails with exit `13` (`State 5: Stuttering`). In TLA+, `[][Next]_vars` allows the system to stop taking steps forever.
+- With `SpecFair`, weak fairness (`WF_vars(Next)`) guarantees that enabled actions eventually run. `everystate` verifies both safety and liveness across all 14 distinct states with exit `0`.
+
+## 3. Frontend Concurrency Bugs: Back/Forward and Two Tabs
+
+Browsers are concurrent systems too. Users click Back and Forward while requests stay in flight, and they keep multiple tabs open on the same app.
+
+Reproduce both bugs below, then toggle the fix to see the invariant hold:
+
+<FrontendRaceLab />
+
+### Browser Back/Forward with Out-of-Order Fetches
+
+An SPA loads `/profile/A` and starts a `fetch`. The user navigates to `/profile/B` before `"A"` responds. If `"A"` resolves last, the UI shows Profile A on route `/profile/B`:
+
+```tla
+---- MODULE BrowserNavNaive ----
+EXTENDS Integers, FiniteSets
+CONSTANTS Routes, MaxNavs
+VARIABLES route, rendered, inFlight, navCount
+vars == <<route, rendered, inFlight, navCount>>
+
+Init == route = "A" /\ rendered = "loading" /\ inFlight = {"A"} /\ navCount = 0
+
+Navigate(r) ==
+    /\ r /= route /\ navCount < MaxNavs
+    /\ route' = r /\ rendered' = "loading"
+    /\ inFlight' = inFlight \cup {r} /\ navCount' = navCount + 1
+
+Receive(r) ==
+    /\ r \in inFlight /\ rendered' = r /\ inFlight' = inFlight \ {r}
+    /\ UNCHANGED <<route, navCount>>
+
+Next == \E r \in Routes : Navigate(r) \/ Receive(r)
+Spec == Init /\ [][Next]_vars
+NoStaleRender == rendered \in {"loading", route}
+====
+```
+
+`everystate` breaks `NoStaleRender` in 3 states (exit `12`): `Init` -> `Navigate("B")` -> `Receive("A")`.
+
+**Fix:** tag each navigation with a monotonic `latestReq` ID (or cancel older requests with `AbortController`) and ignore responses where `req.id /= latestReq`. `everystate` verifies `NoStaleRender` across 14 distinct states (exit `0`).
+
+### Two Open Tabs and a Stale Session
+
+Two tabs (`tab1`, `tab2`) open while `"alice"` is signed in. The user switches to `"bob"` in `tab1` and submits an old form in `tab2`. Without cross-tab sync, `tab2` writes `"alice"`'s form under `"bob"`'s session:
+
+```tla
+---- MODULE TwoTabsNaive ----
+CONSTANTS Tabs
+VARIABLES session, tabUser, lastWriteOwner, lastWriteAs
+vars == <<session, tabUser, lastWriteOwner, lastWriteAs>>
+
+Init == session = "alice" /\ tabUser = [t \in Tabs |-> "alice"]
+        /\ lastWriteOwner = "none" /\ lastWriteAs = "none"
+
+SwitchAccount(t) ==
+    /\ session = "alice" /\ session' = "bob"
+    /\ tabUser' = [tabUser EXCEPT ![t] = "bob"]
+    /\ UNCHANGED <<lastWriteOwner, lastWriteAs>>
+
+SubmitForm(t) ==
+    /\ lastWriteOwner' = tabUser[t] /\ lastWriteAs' = session
+    /\ UNCHANGED <<session, tabUser>>
+
+Next == \E t \in Tabs : SwitchAccount(t) \/ SubmitForm(t)
+Spec == Init /\ [][Next]_vars
+NoCrossAccountWrite == lastWriteOwner = lastWriteAs
+====
+```
+
+`everystate` breaks `NoCrossAccountWrite` in 3 states (exit `12`): `SwitchAccount("tab1")` -> `SubmitForm("tab2")`.
+
+**Fix:** sync tabs via the `storage` event or `BroadcastChannel` and guard `SubmitForm(t)` with `tabUser[t] = session`. `everystate` verifies all 11 distinct states (exit `0`).
+
+## 4. Run `everystate` in CI and TypeScript
+
+For CI pipelines, `everystate` supports `-json`, `-workers auto` (parallel BFS), `-continue` (report all violations in one run), and `-Xmx` (memory cap). You can also run a manifest (`suite.json`) of expected outcomes with `npx everystate test suite.json --format human`:
+
+```json
+[
+  { "spec": "WalletNaive.tla", "expect": "safety" },
+  { "spec": "WalletCAS.tla", "cfg": "WalletCASNoFair.cfg", "expect": "liveness" },
+  { "spec": "WalletCAS.tla", "cfg": "WalletCAS.cfg", "expect": "ok" }
+]
+```
+
+Or invoke the WebAssembly build directly from TypeScript:
+
+```ts
+import { readFileSync } from "node:fs"
+import { check } from "everystate"
+
+const { result } = check({
+  root: "WalletNaive",
+  modules: { WalletNaive: readFileSync("WalletNaive.tla", "utf8") },
+  config: readFileSync("WalletNaive.cfg", "utf8"),
+})
+// { status: 'invariant', name: 'NonNegativeBalance', exit: 12, distinct: 11 }
+```
+
+## When TLA+ Pays Off
+
+Model checking does not replace unit tests. Write a small TLA+ spec when you design:
+
+- Shared state updated by concurrent workers, retries, or leases.
+- Distributed workflows with outbox tables or idempotency keys.
+- Stateful UI flows with navigation races, optimistic updates, or multi-tab sync.
+- State machines where an invalid transition causes data loss or financial bugs.
+
+Skip it for CRUD endpoints and stateless transforms. Next, we will validate real production traces against a TLA+ spec with `everystate conform`.
