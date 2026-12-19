@@ -23,6 +23,7 @@ import { buildToc } from "../src/lib/toc.ts";
 describe("format helpers", () => {
   it("normalizes post and tag slugs", () => {
     assert.equal(toPostSlug("from-fp-ts-to-effect.md"), "from-fp-ts-to-effect");
+    assert.equal(toPostSlug("interactive-demo.mdx"), "interactive-demo");
     assert.equal(toTagSlug("functional programming"), "functional-programming");
     assert.equal(toTagSlug("   "), undefined);
   });
@@ -39,6 +40,15 @@ describe("format helpers", () => {
     assert.equal(extractHostname("https://www.dev.to/danitrap/post"), "dev.to");
     assert.equal(estimateReadingTimeMinutes("short note"), 1);
     assert.equal(estimateReadingTimeMinutes("word ".repeat(450)), 3);
+    const mdxWithImports = [
+      'import DemoWidget from "@components/DemoWidget.astro";',
+      'export const answer = 42;',
+      "",
+      ...Array.from({ length: 180 }, (_, i) => `<DemoWidget item="${i}" label="ignored-prop" />`),
+      "",
+      "Just a short paragraph of prose.",
+    ].join("\n");
+    assert.equal(estimateReadingTimeMinutes(mdxWithImports), 1);
   });
 });
 
