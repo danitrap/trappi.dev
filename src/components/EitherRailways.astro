@@ -711,6 +711,16 @@ const { title = "I due binari di Either: chain vs map" } = Astro.props;
               }
             }
 
+            const backdrop = svgEl("rect", {
+              x: -58,
+              y: -23,
+              width: 116,
+              height: 46,
+              rx: 7,
+              ry: 7,
+              fill: "var(--bg)",
+            });
+
             const rect = svgEl("rect", {
               x: -58,
               y: -23,
@@ -720,7 +730,7 @@ const { title = "I due binari di Either: chain vs map" } = Astro.props;
               fill,
               stroke: current ? "var(--accent)" : stroke,
               "stroke-width": current ? 2.2 : 1.35,
-              opacity: reached ? 1 : 0.45,
+              opacity: reached ? 1 : 0.55,
             });
 
             const stageTxt = svgEl("text", {
@@ -738,11 +748,11 @@ const { title = "I due binari di Either: chain vs map" } = Astro.props;
               "text-anchor": "middle",
               class: "er-node-val",
               fill: valFill,
-              opacity: reached ? 1 : 0.55,
+              opacity: reached ? 1 : 0.6,
             });
             valTxt.textContent = item.value;
 
-            g.append(rect, stageTxt, valTxt);
+            g.append(backdrop, rect, stageTxt, valTxt);
             g.addEventListener("click", () => {
               stopPlayback();
               stepIdx = idx;
