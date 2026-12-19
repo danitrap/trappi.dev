@@ -14,17 +14,17 @@ draft: false
 import FrontendRaceLab from "@components/FrontendRaceLab.astro";
 import TlaWalletTrace from "@components/TlaWalletTrace.astro";
 
-Concurrency bugs often pass unit tests and code review. Two requests arrive in the expected order during tests, so CI stays green. In production, their steps interleave and corrupt state.
+Concurrency bugs slip past unit tests and code review because tests almost always run requests in the happy order. CI stays green, the PR merges, and weeks later two overlapping requests corrupt state in production.
 
-TLA+ finds these bugs before you write application code. You model states and atomic actions, and a model checker explores every reachable interleaving.
+TLA+ lets you catch those interleavings before you write application code. You describe the state variables and the atomic steps that change them, and a model checker explores every reachable execution path to see if an invariant breaks.
 
-Running TLC used to require a Java runtime. [everystate](https://github.com/mattzcarey/everystate), tested here at version `0.4.13`, is a TLC-compatible model checker in Rust and WebAssembly with no JVM dependency. Run it directly with `npx everystate`, or install it with `npm`, `brew`, or `cargo`.
+For years, the main friction was running TLC on the JVM. [everystate](https://github.com/mattzcarey/everystate) removes that setup cost: it is a TLC-compatible model checker written in Rust and WebAssembly, tested here at version `0.4.13`. You can run it directly with `npx everystate`, or install it through `npm`, `brew`, or `cargo`.
 
-## Catch a backend race condition
+## Catching a backend race condition
 
-Start with a wallet that holds a balance of `100`. Two workers, `w1` and `w2`, receive a debit of `70` at the same time.
+Take a wallet with a balance of `100` where two workers, `w1` and `w2`, both try to debit `70` at the same time.
 
-A naive implementation runs two separate steps. First it checks `balance >= 70`, and then it subtracts `70`. Model that flow in `WalletNaive.tla`:
+The classic bug splits the debit into two separate steps: check `balance >= 70`, then subtract `70`. Here is that design in `WalletNaive.tla`:
 
 ```tla
 ---- MODULE WalletNaive ----
@@ -56,13 +56,13 @@ Conservation == balance + debited = InitialBalance
 ====
 ```
 
-Create `WalletNaive.cfg` with `Workers = {"w1", "w2"}`, `InitialBalance = 100`, `Amount = 70`, `INVARIANT NonNegativeBalance`, and `INVARIANT Conservation`. Then run the check:
+Pair the module with a `WalletNaive.cfg` that sets `Workers = {"w1", "w2"}`, `InitialBalance = 100`, `Amount = 70`, and checks both `INVARIANT NonNegativeBalance` and `INVARIANT Conservation`. Then run:
 
 ```sh
 npx everystate WalletNaive.tla
 ```
 
-Because `everystate` uses breadth-first search, it returns the shortest counterexample in 5 states and exits with status `12`:
+Because `everystate` explores states breadth-first, it immediately prints the shortest counterexample in 5 states and exits with status `12`:
 
 ```text
 Error: Invariant NonNegativeBalance is violated.
@@ -74,11 +74,11 @@ State 5: Debit("w2")        -> balance = -40
 13 states generated, 11 distinct states found.
 ```
 
-Both workers read `100` before either worker commits. The balance drops to `-40`.
+Both workers read `100` before either commits, so both pass the check and push the balance to `-40`.
 
-## Fix safety, then prove liveness
+## Fixing safety, then proving liveness
 
-To prevent the overdraft, add a `version` counter in `WalletCAS.tla`. Each worker reads `balance` and `version`, then commits only if `version` still matches `seenVersion[w]`. If another worker incremented `version`, the worker returns to `"idle"` and retries:
+To block the overdraft, add optimistic locking with a `version` counter in `WalletCAS.tla`. Each worker snapshots `balance` and `version` during `ReadState`, and `CommitOrRetry` commits only if `version` still matches `seenVersion[w]`. If another worker bumped `version` in the meantime, the losing worker resets to `"idle"` and tries again:
 
 ```tla
 ReadState(w) ==
@@ -105,28 +105,28 @@ SpecNoFairness == Init /\ [][Next]_vars
 SpecFair       == Init /\ [][Next]_vars /\ WF_vars(Next)
 ```
 
-Step through both traces below to compare the five-state overdraft against the versioned retry.
+Step through both executions below to compare the five-state overdraft with the versioned retry.
 
 <TlaWalletTrace />
 
-The safety invariants `NonNegativeBalance` and `Conservation` prove that the balance never goes negative and never loses money. The liveness property `EventuallyDone` proves that every worker eventually reaches `"committed"` or `"rejected"`.
+Safety invariants like `NonNegativeBalance` and `Conservation` only tell you that nothing bad happens. A system that deadlocks on step one satisfies every safety invariant, which is why you also want a liveness property like `EventuallyDone` to prove that every worker reaches `"committed"` or `"rejected"`.
 
-These two specifications show the difference between safety and liveness:
+Running `WalletCAS.tla` under the two specifications shows how TLA+ models progress:
 
-- With `SpecNoFairness`, every safety invariant passes, but `EventuallyDone` fails with exit status `13` and `State 5: Stuttering`. In TLA+, `[][Next]_vars` allows the system to stop taking steps forever.
-- With `SpecFair`, weak fairness, written `WF_vars(Next)`, requires enabled actions to run eventually. `everystate` verifies both safety and liveness across all 14 distinct states and exits with status `0`.
+- Under `SpecNoFairness`, every safety invariant passes, yet `EventuallyDone` fails with exit status `13` and `State 5: Stuttering`. In TLA+, `[][Next]_vars` allows the system to stop taking steps forever.
+- Under `SpecFair`, weak fairness, written `WF_vars(Next)`, rules out infinite stalling when an action remains enabled. `everystate` verifies both safety and liveness across all 14 distinct states and exits with status `0`.
 
-## Frontend concurrency bugs in browsers
+## Concurrency bugs in the browser
 
-Browsers are concurrent systems too. Users click **Back** and **Forward** while network requests stay in flight, and they keep multiple tabs open on the same app.
+Frontends have the same interleaving problems as backends. Users hit **Back** and **Forward** while network requests are still in flight, and they leave multiple tabs open against the same session.
 
-Reproduce both bugs below, then toggle the fix to keep the invariant true.
+You can trigger both races below and toggle the guard to see the invariant hold.
 
 <FrontendRaceLab />
 
 ### Browser navigation with out-of-order fetches
 
-A single-page app loads `/profile/A` and starts a `fetch`. The user navigates to `/profile/B` before `"A"` responds. If `"A"` resolves last, the UI shows Profile A on route `/profile/B`:
+Suppose a single-page app loads `/profile/A` and starts a `fetch`, then the user navigates to `/profile/B` before `"A"` comes back. If the slower `"A"` response resolves last, the screen renders Profile A while the URL says `/profile/B`:
 
 ```tla
 ---- MODULE BrowserNavNaive ----
@@ -152,13 +152,13 @@ NoStaleRender == rendered \in {"loading", route}
 ====
 ```
 
-`everystate` breaks `NoStaleRender` in 3 states and exits with status `12`. The trace runs `Init`, then `Navigate("B")`, then `Receive("A")`.
+`everystate` breaks `NoStaleRender` in 3 states and exits with status `12` by running `Init`, `Navigate("B")`, and `Receive("A")`.
 
-To fix this race, tag each navigation with a monotonic `latestReq` ID or cancel older requests with `AbortController`, and ignore any response where `req.id /= latestReq`. With that guard in place, `everystate` verifies `NoStaleRender` across 14 distinct states and exits with status `0`.
+The fix is straightforward: assign each navigation a monotonic `latestReq` ID, or cancel earlier fetches with `AbortController`, and drop any response where `req.id /= latestReq`. Once you add that guard to the spec, `everystate` checks all 14 distinct states and exits with status `0`.
 
 ### Two open tabs and a stale session
 
-Two tabs, `tab1` and `tab2`, open while `"alice"` is signed in. The user switches to `"bob"` in `tab1` and submits an old form in `tab2`. Without cross-tab sync, `tab2` writes the form for `"alice"` under the session for `"bob"`:
+Now consider two tabs, `tab1` and `tab2`, both opened while `"alice"` is signed in. The user switches accounts to `"bob"` in `tab1`, then clicks submit on a form that was still open in `tab2`. Without cross-tab sync, `tab2` submits Alice's form under Bob's active session:
 
 ```tla
 ---- MODULE TwoTabsNaive ----
@@ -184,20 +184,20 @@ NoCrossAccountWrite == lastWriteOwner = lastWriteAs
 ====
 ```
 
-`everystate` breaks `NoCrossAccountWrite` in 3 states and exits with status `12`. The trace runs `SwitchAccount("tab1")` and then `SubmitForm("tab2")`.
+`everystate` breaks `NoCrossAccountWrite` in 3 states and exits with status `12` via `SwitchAccount("tab1")` followed by `SubmitForm("tab2")`.
 
-To fix this race, sync tabs with the `storage` event or `BroadcastChannel` and guard `SubmitForm(t)` with `tabUser[t] = session`. With that guard in place, `everystate` verifies all 11 distinct states and exits with status `0`.
+Syncing tabs through the `storage` event or `BroadcastChannel`, and guarding `SubmitForm(t)` with `tabUser[t] = session`, closes the gap. With that check in place, `everystate` verifies all 11 distinct states with exit status `0`.
 
-## Run `everystate` in CI and TypeScript
+## Running `everystate` in CI and TypeScript
 
-For CI pipelines, `everystate` supports four flags that control output and resource usage:
+When you wire `everystate` into CI, four flags handle most pipeline needs:
 
-- `-json` prints structured output for CI parsers.
-- `-workers auto` runs breadth-first search in parallel.
-- `-continue` reports every violation in one run instead of stopping at the first error.
-- `-Xmx` sets a memory cap.
+- `-json` emits structured output for parsers and annotations.
+- `-workers auto` parallelizes breadth-first search across CPU cores.
+- `-continue` collects every violation in one run instead of stopping at the first failure.
+- `-Xmx` caps memory usage in constrained runners.
 
-You can also run a manifest file named `suite.json` of expected outcomes with `npx everystate test suite.json --format human`:
+If you keep both negative and positive specs in a repository, you can list their expected outcomes in a `suite.json` manifest and run `npx everystate test suite.json --format human`:
 
 ```json
 [
@@ -207,7 +207,7 @@ You can also run a manifest file named `suite.json` of expected outcomes with `n
 ]
 ```
 
-You can also call the WebAssembly build directly from TypeScript:
+You can also call the WebAssembly engine directly from TypeScript if you want to embed model checks in a test suite or developer tool:
 
 ```ts
 import { readFileSync } from "node:fs"
@@ -223,11 +223,11 @@ const { result } = check({
 
 ## When TLA+ pays off
 
-Model checking does not replace unit tests. Write a small TLA+ specification when you design these systems:
+Model checking does not replace unit tests, and most application code does not need it. It pays off quickly when a bug would be expensive and hard to reproduce under normal test runs:
 
 - Shared state updated by concurrent workers, retries, or leases.
-- Distributed workflows with outbox tables or idempotency keys.
+- Distributed workflows built around outbox tables or idempotency keys.
 - Stateful UI flows with navigation races, optimistic updates, or multi-tab sync.
-- State machines where an invalid transition causes data loss or financial bugs.
+- State machines where an invalid transition causes data loss or billing errors.
 
-Skip TLA+ for CRUD endpoints and stateless transforms. To check an existing service against a TLA+ specification, run `everystate conform` on production traces.
+Skip it for standard CRUD endpoints and stateless transforms. Once a spec holds, you can also check real production traces against it with `everystate conform`.

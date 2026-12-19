@@ -15,21 +15,21 @@ draft: false
 import EffectChannelStepper from "@components/EffectChannelStepper.astro";
 import LayerGraph from "@components/LayerGraph.astro";
 
-Earlier posts on this blog covered `Option` and `Either` in `fp-ts`. Those two types make null values and errors explicit in TypeScript.
+Earlier posts on this blog looked at `Option` and `Either` in `fp-ts`, which do a great job of making null values and errors explicit in TypeScript.
 
-Problems start when `fp-ts` grows beyond pure functions. A backend workflow runs asynchronously, fails with several errors, and needs dependencies for tests. In `fp-ts`, that code requires many combinator names.
+The friction shows up once you leave pure functions behind. Real backend workflows run asynchronously, fail with different error types, and need injectable dependencies for tests. In `fp-ts`, composing those pieces pulls you into a wall of combinator suffixes.
 
-Effect, tested here with `effect@4.2.1`, solves that problem. It keeps typed errors and dependency injection, and makes daily TypeScript code shorter to write and read.
+Effect, tested here with `effect@4.2.1`, keeps typed errors and type-checked dependency injection while making everyday TypeScript code much easier to write, read, and review.
 
 ## The example workflow
 
-This example creates a workspace for a user in three steps:
+To compare the two approaches on realistic code, consider a backend operation that creates a workspace for a user in three steps:
 
 1. Load the user from a repository, which can fail with `UserNotFound`.
-2. Check whether the user plan allows a new workspace, which can fail with `QuotaExceeded`.
-3. Save the new workspace, which can fail with `StorageError`.
+2. Check whether the user's plan allows another workspace, which can fail with `QuotaExceeded`.
+3. Persist the new workspace, which can fail with `StorageError`.
 
-Both implementations share the same domain types:
+Both implementations below share the same domain types:
 
 ```ts
 interface User {
@@ -47,9 +47,9 @@ interface Workspace {
 
 ## Where `fp-ts` adds complexity
 
-In `fp-ts`, async steps that can fail use `TaskEither<E, A>`, while synchronous checks use `Either<E, A>`.
+In `fp-ts`, async steps that can fail return `TaskEither<E, A>`, while synchronous checks return `Either<E, A>`.
 
-To combine these three steps, you must pick specific combinators. You need `EitherK` to lift `Either` into `TaskEither`, and you need `W` to widen the error union:
+Composing them forces you to pick the right lifting and widening combinator at every step. You need `EitherK` to lift `Either` into `TaskEither`, and `W` to widen the error union as new error types enter the pipeline:
 
 ```ts
 import { pipe } from "fp-ts/function"
@@ -96,7 +96,7 @@ const fpCreateWorkspaceTE = (
   )
 ```
 
-Next, remove the manual `userRepo` and `workspaceRepo` parameters by moving to `ReaderTaskEither<R, E, A>`:
+If you also want to stop threading `userRepo` and `workspaceRepo` through every function signature, `fp-ts` nudges you into `ReaderTaskEither<R, E, A>`:
 
 ```ts
 import * as RTE from "fp-ts/ReaderTaskEither"
@@ -126,35 +126,35 @@ const fpCreateWorkspaceRTE = (
   )
 ```
 
-This three-step function introduces several sources of friction:
+For a three-step function, that is a lot of ceremony:
 
-- **Combinator suffixes multiply.** You must remember when to call `chain`, `chainW`, `chainEitherK`, `chainEitherKW`, `chainTaskEitherK`, and `chainTaskEitherKW`.
-- **Variable scope requires extra calls.** To keep `user` and `env` in scope across steps, you must call `bindTo` and `bindW`.
-- **Environment objects grow large.** `ReaderTaskEither` pushes you toward one large `AppEnv` interface, because smaller interfaces require extra widening combinators or `RTE.local`.
+- **Combinator suffixes pile up.** You have to remember when to reach for `chain`, `chainW`, `chainEitherK`, `chainEitherKW`, `chainTaskEitherK`, and `chainTaskEitherKW`.
+- **Keeping values in scope takes extra wiring.** Passing `user` and `env` to a later step means wrapping them with `bindTo` and `bindW`.
+- **Environment interfaces tend to bloat.** `ReaderTaskEither` pushes teams toward one big `AppEnv` object, because splitting it into smaller interfaces requires extra widening combinators or `RTE.local`.
 
-Experienced teams can write this code, but every new step slows down code reviews and refactoring.
+Experienced teams can maintain this style, of course, but every new step adds friction to code reviews, refactoring, and onboarding.
 
 ## One type in Effect
 
-Effect replaces `Option`, `Either`, `Task`, `TaskEither`, and `ReaderTaskEither` with one core type:
+Effect collapses `Option`, `Either`, `Task`, `TaskEither`, and `ReaderTaskEither` into one type:
 
 ```ts
 Effect.Effect<Success, Error, Requirements>
 ```
 
-Each type parameter has one role:
+Each parameter has a clear job:
 
-- `Success`, written `A`, is the value returned on success.
+- `Success`, written `A`, is the value returned when the effect succeeds.
 - `Error`, written `E`, is the union of expected typed errors.
-- `Requirements`, written `R`, is the union of services that the effect needs.
+- `Requirements`, written `R`, is the union of services the effect needs to run.
 
-Every step returns an `Effect`. You do not lift values between different types. Sync checks, async I/O, and service lookups all compose in the same way.
+Because every step returns an `Effect`, there is nothing to lift between container types. Sync checks, async I/O, and service lookups all compose the same way.
 
-The examples below use Effect v4, version `4.2.1`, where `Context.Service` replaces the v3 `Context.Tag` and `Effect.Tag` APIs.
+All examples below use Effect v4 (`effect@4.2.1`), where `Context.Service` replaces the v3 `Context.Tag` and `Effect.Tag` APIs.
 
 ## Typed errors and `Effect.gen`
 
-First, define typed errors with `Data.TaggedError`. Then define service interfaces with `Context.Service`:
+Define the domain errors with `Data.TaggedError` and the service contracts with `Context.Service`:
 
 ```ts
 import { Context, Data, Effect } from "effect"
@@ -190,7 +190,7 @@ class WorkspaceRepo extends Context.Service<
 >()("app/WorkspaceRepo") {}
 ```
 
-Next, write the quota check and the workflow with `Effect.gen`:
+Now write the quota check and the workflow using `Effect.gen`:
 
 ```ts
 const checkQuota = (user: User): Effect.Effect<User, QuotaExceeded> => {
@@ -211,7 +211,7 @@ const createWorkspace = (userId: string, name: string) =>
   })
 ```
 
-TypeScript infers the return type of `createWorkspace` automatically:
+TypeScript infers the full return type without manual annotations:
 
 ```ts
 Effect.Effect<
@@ -221,17 +221,17 @@ Effect.Effect<
 >
 ```
 
-Compare `Effect.gen` with `ReaderTaskEither`:
+Compared to `ReaderTaskEither`, three things immediately get better:
 
-- **No `W` suffixes.** `yield*` combines the `Error` and `Requirements` unions automatically.
-- **Standard local variables.** `user`, `userRepo`, and `workspaceRepo` are normal `const` variables, so you can write standard `if` and `else` blocks.
-- **Exact dependencies.** `createWorkspace` requires only `UserRepo | WorkspaceRepo`. If you remove `WorkspaceRepo` from the body, TypeScript removes it from `R`.
+- **No `W` suffixes.** `yield*` merges both the `Error` and `Requirements` unions automatically.
+- **Normal local variables.** `user`, `userRepo`, and `workspaceRepo` are plain `const` bindings, so you can use standard `if` and `else` control flow.
+- **Exact dependency inference.** `createWorkspace` asks only for `UserRepo | WorkspaceRepo`. Delete `WorkspaceRepo` from the body and TypeScript drops it from `R` on the spot.
 
-## Handle specific errors at the boundary
+## Handling specific errors at the boundary
 
-Tracking errors in a union is the first step. The second step is handling them at the right boundary.
+Tracking errors in a union is only half the payoff. The real win is narrowing that union as you handle errors at the right boundary.
 
-Each `Data.TaggedError` has a literal `_tag` field. Call `Effect.catchTags` to handle specific errors and remove them from the `Error` type:
+Because every `Data.TaggedError` carries a literal `_tag` field, `Effect.catchTags` lets you handle specific failures and remove them from the `Error` channel:
 
 ```ts
 const createWorkspaceOrHttpStatus = (userId: string, name: string) =>
@@ -252,20 +252,18 @@ const createWorkspaceOrHttpStatus = (userId: string, name: string) =>
   )
 ```
 
-After `Effect.catchTags`, the `Error` channel of `createWorkspaceOrHttpStatus` is only `StorageError`. TypeScript confirms that this boundary handles `UserNotFound` and `QuotaExceeded`, while the caller must still handle `StorageError`.
+After `Effect.catchTags`, the `Error` channel of `createWorkspaceOrHttpStatus` shrinks to `StorageError` alone. The compiler verifies that `UserNotFound` and `QuotaExceeded` are handled here, while forcing callers to deal with `StorageError`.
 
 <EffectChannelStepper />
 
-## Hide setup dependencies with `Layer`
+## Hiding setup dependencies with `Layer`
 
-Dependencies often have their own dependencies. For example, the production `WorkspaceRepo` needs a `Database` service.
+Real services rarely stand alone. A production `WorkspaceRepo`, for instance, depends on a `Database` service.
 
-With a `Reader` environment, `Database` leaks into every caller signature. The alternative is manual wiring outside the type system.
+With a `Reader` environment, `Database` leaks into every caller's type signature unless you fall back to manual wiring outside the type system. Effect solves this with `Layer<ROut, E, RIn>`, which separates what a layer builds from what it needs to build it:
 
-In Effect, `Layer<ROut, E, RIn>` separates two roles:
-
-- `ROut` is the service that the layer provides.
-- `RIn` is the union of services that the layer needs to build `ROut`.
+- `ROut` is the service the layer provides to callers.
+- `RIn` is the union of services the layer consumes internally.
 
 ```ts
 import { Layer } from "effect"
@@ -302,11 +300,11 @@ const LiveWorkspaceRepoLayer = WorkspaceRepoLive.pipe(
 // Type: Layer.Layer<WorkspaceRepo, never, never>
 ```
 
-`createWorkspace` does not know about `Database`. Its requirements stay `UserRepo | WorkspaceRepo`.
+`createWorkspace` never hears about `Database`. Its requirements remain `UserRepo | WorkspaceRepo`.
 
 <LayerGraph />
 
-In tests, replace live layers with in-memory layers by calling `Layer.succeed`:
+In tests, you swap in lightweight in-memory implementations with `Layer.succeed`:
 
 ```ts
 const InMemoryUserRepo = Layer.succeed(UserRepo, {
@@ -331,14 +329,14 @@ const result = await Effect.runPromise(
 // { status: 403, body: "Workspace limit (2) reached for u_2" }
 ```
 
-If you forget to provide `UserRepo` or `WorkspaceRepo`, TypeScript fails to compile `Effect.runPromise`. Missing dependencies fail at compile time, not in production.
+Forget to provide `UserRepo` or `WorkspaceRepo` and `Effect.runPromise` fails to compile. Missing dependencies become compile-time errors instead of runtime surprises.
 
 ## When to use Effect
 
-Effect also has real costs:
+Effect is not free, and it is worth being honest about the trade-offs:
 
-- **You add a runtime.** Effect runs code on a fiber runtime with concurrency, interruption, and resource scopes. That runtime helps when you need timeouts, retries, or clean shutdown, and adds unnecessary weight if you only need a `Result` type.
-- **Your team must learn new concepts.** `Effect.gen` looks like `async` and `await`, so basic code is readable, but your team still needs to learn layers, scopes, defects, and fiber interruption.
-- **Small scripts do not need it.** For a small pure library or a short script, a discriminated union, or `Option` and `Either`, keeps dependencies small.
+- **You adopt a runtime.** Effect executes on a fiber runtime with concurrency, interruption, and resource scopes. That is valuable when you need timeouts, retries, and clean shutdown, and overkill when you only want a `Result` type.
+- **There is a real learning curve.** `Effect.gen` reads like `async` and `await`, so day-to-day business logic is approachable, but your team still needs to understand layers, scopes, defects, and fiber interruption.
+- **Small scripts do not need it.** For a small pure library or a one-off script, a plain discriminated union, or `Option` and `Either`, keeps your dependency footprint tiny.
 
-Use Effect in long-lived TypeScript services with async workflows, typed errors, and complex tests. It gives you the type safety of `fp-ts` without the combinator overhead.
+For long-lived TypeScript services with async workflows, typed errors, and non-trivial test suites, Effect gives you the type safety of `fp-ts` without the combinator tax.
