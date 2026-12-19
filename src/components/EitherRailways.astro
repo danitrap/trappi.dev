@@ -3,321 +3,352 @@ interface Props {
   title?: string;
 }
 
-const { title = "Simulatore interattivo: i due binari di Either (map vs chain)" } = Astro.props;
+const { title = "I due binari di Either: chain vs map" } = Astro.props;
 ---
 
-<figure class="er-card" data-either-railways>
-  <header class="er-header">
-    <div class="er-eyebrow">{title}</div>
-    <div class="er-controls">
-      <div class="er-group" role="group" aria-label="Scegli il valore iniziale">
-        <span class="er-group-label">Input</span>
-        <button type="button" class="er-pill" data-er-input="2" aria-pressed="true">
-          <code>2</code> (pari)
-        </button>
-        <button type="button" class="er-pill" data-er-input="3" aria-pressed="false">
-          <code>3</code> (dispari)
-        </button>
-        <button type="button" class="er-pill" data-er-input="null" aria-pressed="false">
-          <code>null</code>
-        </button>
-      </div>
-
-      <div class="er-group" role="group" aria-label="Scegli operatore">
-        <span class="er-group-label">Operatore</span>
-        <button type="button" class="er-pill" data-er-op="chain" aria-pressed="true">
-          <code>E.chain</code>
-        </button>
-        <button type="button" class="er-pill" data-er-op="map" aria-pressed="false">
-          <code>E.map</code>
-        </button>
-      </div>
+<figure class="er-figure" data-either-railways>
+  <header class="er-head">
+    <div class="er-title">{title}</div>
+    <div class="er-segmented" role="group" aria-label="Scegli scenario">
+      <button type="button" class="er-seg-btn" data-er-scenario="ok-chain" aria-pressed="false">
+        2 · chain
+      </button>
+      <button type="button" class="er-seg-btn" data-er-scenario="odd-chain" aria-pressed="true">
+        3 · chain
+      </button>
+      <button type="button" class="er-seg-btn" data-er-scenario="odd-map" aria-pressed="false">
+        3 · map
+      </button>
+      <button type="button" class="er-seg-btn" data-er-scenario="null-chain" aria-pressed="false">
+        null
+      </button>
     </div>
   </header>
 
-  <div class="er-tracks" aria-live="polite">
-    <div class="er-track er-track--right">
-      <div class="er-track-label">
-        <span class="er-dot er-dot--right" aria-hidden="true"></span>
-        <span>Right</span>
-        <span class="er-track-sub">successo</span>
-      </div>
-      <div class="er-cells" data-er-right-cells></div>
-    </div>
+  <div class="er-stage-wrap">
+    <svg
+      class="er-svg"
+      viewBox="0 0 640 166"
+      role="img"
+      aria-label="Diagramma ferroviario dei binari Right e Left di Either attraverso quattro stadi"
+      data-er-svg
+    >
+      <g data-er-tracks></g>
+      <g data-er-stations></g>
+      <g class="er-token-g" data-er-token>
+        <circle cx="0" cy="0" r="7" class="er-token-ring" />
+        <circle cx="0" cy="0" r="3" class="er-token-dot" />
+      </g>
+    </svg>
 
-    <div class="er-track er-track--left">
-      <div class="er-track-label">
-        <span class="er-dot er-dot--left" aria-hidden="true"></span>
-        <span>Left</span>
-        <span class="er-track-sub">errore</span>
-      </div>
-      <div class="er-cells" data-er-left-cells></div>
+    <div class="er-playback">
+      <button type="button" class="er-play-btn" data-er-play aria-label="Riproduci traccia">
+        <svg class="er-ico er-ico--play" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
+        </svg>
+        <svg class="er-ico er-ico--pause" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <rect x="4" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+          <rect x="9" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+        </svg>
+        <svg class="er-ico er-ico--replay" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <path
+            d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span data-er-play-label>Replay</span>
+      </button>
+
+      <input
+        type="range"
+        class="er-range"
+        min="0"
+        max="3"
+        step="1"
+        value="3"
+        aria-label="Seleziona stadio della pipeline"
+        data-er-range
+      />
+
+      <span class="er-step-counter" data-er-counter>4/4</span>
     </div>
   </div>
 
-  <div class="er-summary" aria-live="polite">
-    <div class="er-summary-row">
-      <span class="er-summary-label">Tipo risultante</span>
-      <code class="er-summary-type" data-er-type></code>
+  <footer class="er-footer" aria-live="polite">
+    <div class="er-type-row">
+      <span class="er-type-label">Tipo</span>
+      <code class="er-type-val" data-er-type></code>
     </div>
     <p class="er-note" data-er-note></p>
-  </div>
+  </footer>
 </figure>
 
 <style>
-  .er-card {
-    --ok-fg: #20633b;
-    --ok-bg: rgba(32, 99, 59, 0.1);
-    --ok-border: rgba(32, 99, 59, 0.3);
-    --err-fg: #9f2d20;
-    --err-bg: rgba(159, 45, 32, 0.1);
-    --err-border: rgba(159, 45, 32, 0.3);
-    --warn-fg: #945200;
-    --warn-bg: rgba(166, 75, 15, 0.12);
-    --warn-border: rgba(166, 75, 15, 0.36);
+  .er-figure {
+    --ok-fg: #1d6038;
+    --ok-bg: rgba(29, 96, 56, 0.1);
+    --ok-border: rgba(29, 96, 56, 0.3);
+    --err-fg: #a12a1d;
+    --err-bg: rgba(161, 42, 29, 0.11);
+    --err-border: rgba(161, 42, 29, 0.34);
+    --warn-fg: #8c5308;
+    --warn-bg: rgba(140, 83, 8, 0.12);
+    --warn-border: rgba(140, 83, 8, 0.36);
 
     margin: 1.75rem 0;
-    padding: 1.15rem 1.2rem;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     font-family: var(--font-sans);
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.45;
+    overflow: hidden;
   }
 
-  :global(:root[data-theme="dark"]) .er-card {
-    --ok-fg: #6bd194;
-    --ok-bg: rgba(107, 209, 148, 0.12);
-    --ok-border: rgba(107, 209, 148, 0.32);
-    --err-fg: #f08377;
-    --err-bg: rgba(240, 131, 119, 0.13);
-    --err-border: rgba(240, 131, 119, 0.32);
-    --warn-fg: #f0ab67;
-    --warn-bg: rgba(224, 145, 69, 0.15);
-    --warn-border: rgba(224, 145, 69, 0.38);
+  :global(:root[data-theme="dark"]) .er-figure {
+    --ok-fg: #6fd397;
+    --ok-bg: rgba(111, 211, 151, 0.13);
+    --ok-border: rgba(111, 211, 151, 0.34);
+    --err-fg: #f28477;
+    --err-bg: rgba(242, 132, 119, 0.14);
+    --err-border: rgba(242, 132, 119, 0.36);
+    --warn-fg: #e8b054;
+    --warn-bg: rgba(232, 176, 84, 0.15);
+    --warn-border: rgba(232, 176, 84, 0.38);
   }
 
   @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .er-card {
-      --ok-fg: #6bd194;
-      --ok-bg: rgba(107, 209, 148, 0.12);
-      --ok-border: rgba(107, 209, 148, 0.32);
-      --err-fg: #f08377;
-      --err-bg: rgba(240, 131, 119, 0.13);
-      --err-border: rgba(240, 131, 119, 0.32);
-      --warn-fg: #f0ab67;
-      --warn-bg: rgba(224, 145, 69, 0.15);
-      --warn-border: rgba(224, 145, 69, 0.38);
+    :global(:root:not([data-theme="light"])) .er-figure {
+      --ok-fg: #6fd397;
+      --ok-bg: rgba(111, 211, 151, 0.13);
+      --ok-border: rgba(111, 211, 151, 0.34);
+      --err-fg: #f28477;
+      --err-bg: rgba(242, 132, 119, 0.14);
+      --err-border: rgba(242, 132, 119, 0.36);
+      --warn-fg: #e8b054;
+      --warn-bg: rgba(232, 176, 84, 0.15);
+      --warn-border: rgba(232, 176, 84, 0.38);
     }
   }
 
-  .er-card code {
+  .er-figure code {
     font-family: var(--font-mono);
-    font-size: 0.82em;
+    font-size: 0.84em;
     background: transparent;
     border: none;
     padding: 0;
     color: inherit;
   }
 
-  .er-header {
+  .er-head {
+    padding: 0.9rem 1.1rem 0.85rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    margin-bottom: 1rem;
-  }
-
-  .er-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    letter-spacing: 0.02em;
-    color: var(--fg-muted);
-    text-transform: uppercase;
-  }
-
-  .er-controls {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem 1rem;
-  }
-
-  .er-group {
-    display: flex;
+    gap: 0.7rem 1rem;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
   }
 
-  .er-group-label {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--fg-muted);
-    margin-right: 0.15rem;
-  }
-
-  .er-pill {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.3rem 0.58rem;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
+  .er-title {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
     font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+
+  .er-segmented {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 8px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .er-seg-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 550;
+    padding: 0.28rem 0.55rem;
+    min-height: 30px;
+    border-radius: 6px;
+    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+    transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
       color 140ms var(--ease-out);
   }
 
-  .er-pill:hover {
+  .er-seg-btn:hover {
     color: var(--fg);
-    border-color: var(--border-strong);
   }
 
-  .er-pill[aria-pressed="true"] {
+  .er-seg-btn[aria-pressed="true"] {
     background-color: var(--accent-soft);
     border-color: var(--accent);
     color: var(--fg);
   }
 
-  .er-tracks {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .er-track {
+  .er-stage-wrap {
     background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0.9rem 0.7rem;
   }
 
-  .er-track--right {
-    border-left: 3px solid var(--ok-fg);
+  .er-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    overflow: visible;
   }
 
-  .er-track--left {
-    border-left: 3px solid var(--err-fg);
+  .er-token-g {
+    transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
   }
 
-  .er-track-label {
+  .er-token-ring {
+    fill: var(--bg);
+    stroke-width: 2.2;
+  }
+
+  .er-figure :global(.er-rail-label) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .er-figure :global(.er-rail-base) {
+    stroke: var(--border);
+    stroke-width: 1.5;
+    fill: none;
+  }
+
+  .er-figure :global(.er-rail-active) {
+    stroke-width: 2.6;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .er-figure :global(.er-node-g) {
+    cursor: pointer;
+  }
+
+  .er-figure :global(.er-node-rect) {
+    rx: 7;
+    ry: 7;
+    stroke-width: 1.4;
+  }
+
+  .er-figure :global(.er-node-stage) {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    fill: var(--fg-muted);
+    pointer-events: none;
+  }
+
+  .er-figure :global(.er-node-val) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .er-playback {
+    margin-top: 0.55rem;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
+    gap: 0.65rem;
+  }
+
+  .er-play-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    min-height: 30px;
+    min-width: 4.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
     color: var(--fg);
-    margin-bottom: 0.55rem;
-  }
-
-  .er-track-sub {
     font-family: var(--font-sans);
-    font-weight: 400;
-    color: var(--fg-muted);
+    font-size: 0.77rem;
+    font-weight: 550;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
 
-  .er-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
+  .er-play-btn:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
   }
 
-  .er-dot--right {
-    background-color: var(--ok-fg);
+  .er-ico[data-hidden="true"] {
+    display: none;
   }
 
-  .er-dot--left {
-    background-color: var(--err-fg);
+  .er-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+    margin: 0;
   }
 
-  .er-cells {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.45rem;
-  }
-
-  .er-card :global(.er-cell) {
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.45rem 0.55rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-height: 3.6rem;
-    opacity: 0.52;
-    transition: opacity 150ms var(--ease-out), border-color 150ms var(--ease-out),
-      background-color 150ms var(--ease-out);
-  }
-
-  .er-card :global(.er-cell--active-right) {
-    opacity: 1;
-    border-style: solid;
-    border-color: var(--ok-border);
-    background-color: var(--ok-bg);
-  }
-
-  .er-card :global(.er-cell--active-left) {
-    opacity: 1;
-    border-style: solid;
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-  }
-
-  .er-card :global(.er-cell--nested) {
-    opacity: 1;
-    border-style: solid;
-    border-color: var(--warn-border);
-    background-color: var(--warn-bg);
-  }
-
-  .er-card :global(.er-cell-stage) {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: var(--fg-muted);
-  }
-
-  .er-card :global(.er-cell-val) {
+  .er-step-counter {
     font-family: var(--font-mono);
     font-size: 0.74rem;
     font-weight: 600;
-    color: var(--fg);
-    overflow-wrap: anywhere;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 2.2rem;
+    text-align: right;
   }
 
-  .er-summary {
-    background-color: var(--bg-code);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.65rem 0.8rem;
+  .er-footer {
+    padding: 0.75rem 1.1rem 0.85rem;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
-  .er-summary-row {
+  .er-type-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.35rem 0.6rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
   }
 
-  .er-summary-label {
-    font-size: 0.72rem;
+  .er-type-label {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     color: var(--fg-muted);
   }
 
-  .er-summary-type {
-    font-size: 0.8rem;
+  .er-type-val {
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--fg);
     overflow-wrap: anywhere;
   }
@@ -328,128 +359,216 @@ const { title = "Simulatore interattivo: i due binari di Either (map vs chain)" 
     color: var(--fg-secondary);
   }
 
-  @media (max-width: 620px) {
-    .er-cells {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (max-width: 600px) {
+    .er-head {
+      padding: 0.8rem 0.85rem 0.75rem;
+    }
+
+    .er-segmented {
+      width: 100%;
+    }
+
+    .er-seg-btn {
+      font-size: 0.7rem;
+      padding: 0.28rem 0.25rem;
+    }
+
+    .er-stage-wrap {
+      padding: 0.6rem 0.65rem 0.65rem;
+    }
+
+    .er-footer {
+      padding-inline: 0.85rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .er-token-g,
+    .er-seg-btn,
+    .er-play-btn {
+      transition: none;
     }
   }
 </style>
 
 <script>
-  type InputKey = "2" | "3" | "null";
-  type OpKey = "chain" | "map";
+  type ScenarioKey = "ok-chain" | "odd-chain" | "odd-map" | "null-chain";
 
   interface StageCell {
     stage: string;
     track: "right" | "left";
     value: string;
     nested?: boolean;
-  }
-
-  interface ScenarioView {
-    stages: StageCell[];
-    resultType: string;
     note: string;
   }
 
-  function buildScenario(input: InputKey, op: OpKey): ScenarioView {
-    const opLabel = op === "chain" ? "E.chain(doubleIfEven)" : "E.map(doubleIfEven)";
+  interface ScenarioSpec {
+    resultType: string;
+    stages: StageCell[];
+  }
 
-    if (input === "null") {
-      return {
-        stages: [
-          { stage: "1. fromNullable", track: "left", value: 'Left("nullish")' },
-          { stage: `2. ${opLabel}`, track: "left", value: 'Left("nullish")' },
-          { stage: "3. mapLeft(ctx)", track: "left", value: 'Left("Err: nullish")' },
-          { stage: "4. getOrElse(0)", track: "left", value: "fallback -> 0" },
-        ],
-        resultType:
-          op === "chain"
-            ? "Either<string, number>  ->  0"
-            : "Either<string, Either<string, number>>",
-        note: "Appena fromNullable vede null, il flusso passa subito sul binario Left: doubleIfEven viene saltato, mentre mapLeft arricchisce il messaggio d'errore.",
-      };
-    }
+  const STAGE_X = [126, 272, 418, 562] as const;
+  const RIGHT_Y = 52;
+  const LEFT_Y = 122;
 
-    if (input === "2") {
-      if (op === "chain") {
-        return {
-          stages: [
-            { stage: "1. fromNullable", track: "right", value: "Right(2)" },
-            { stage: `2. ${opLabel}`, track: "right", value: "Right(4)" },
-            { stage: "3. mapLeft(ctx)", track: "right", value: "Right(4)" },
-            { stage: "4. getOrElse(0)", track: "right", value: "4" },
-          ],
-          resultType: "Either<string, number>  ->  4",
-          note: "Con E.chain il valore resta sul binario Right e viene appiattito in un solo Either<string, number>: mapLeft non lo tocca e getOrElse estrae 4.",
-        };
-      }
-      return {
-        stages: [
-          { stage: "1. fromNullable", track: "right", value: "Right(2)" },
-          {
-            stage: `2. ${opLabel}`,
-            track: "right",
-            value: "Right(Right(4))",
-            nested: true,
-          },
-          {
-            stage: "3. mapLeft(ctx)",
-            track: "right",
-            value: "Right(Right(4))",
-            nested: true,
-          },
-          {
-            stage: "4. getOrElse(0)",
-            track: "right",
-            value: "Right(4) (ancora Either!)",
-            nested: true,
-          },
-        ],
-        resultType: "Either<string, Either<string, number>>",
-        note: "Con E.map invece ottieni un Either annidato dentro un altro Either: al termine della pipeline hai ancora Right(4) invece del numero 4.",
-      };
-    }
-
-    // input === "3"
-    if (op === "chain") {
-      return {
-        stages: [
-          { stage: "1. fromNullable", track: "right", value: "Right(3)" },
-          { stage: `2. ${opLabel}`, track: "left", value: 'Left("3 not even")' },
-          { stage: "3. mapLeft(ctx)", track: "left", value: 'Left("Err: 3 not even")' },
-          { stage: "4. getOrElse(0)", track: "left", value: "fallback -> 0" },
-        ],
-        resultType: "Either<string, number>  ->  0",
-        note: "3 parte su Right, fallisce il predicato isEven dentro doubleIfEven e grazie a E.chain devia sul binario Left, dove mapLeft può intercettarlo.",
-      };
-    }
-
-    return {
+  const SCENARIOS: Record<ScenarioKey, ScenarioSpec> = {
+    "ok-chain": {
+      resultType: "Either<string, number> -> 4",
       stages: [
-        { stage: "1. fromNullable", track: "right", value: "Right(3)" },
         {
-          stage: `2. ${opLabel}`,
+          stage: "fromNullable",
           track: "right",
-          value: 'Right(Left("3 not even"))',
-          nested: true,
+          value: "Right(2)",
+          note: "2 non è null: fromNullable lo mette sul binario Right.",
         },
         {
-          stage: "3. mapLeft(ctx)",
+          stage: "E.chain",
           track: "right",
-          value: 'Right(Left("3 not even"))',
-          nested: true,
+          value: "Right(4)",
+          note: "2 è pari: doubleIfEven restituisce Right(4) e E.chain appiattisce il risultato.",
         },
         {
-          stage: "4. getOrElse(0)",
+          stage: "mapLeft",
           track: "right",
-          value: 'Left("3 not even")',
-          nested: true,
+          value: "Right(4)",
+          note: "mapLeft agisce solo su Left, quindi lascia passare Right(4) intatto.",
+        },
+        {
+          stage: "getOrElse(0)",
+          track: "right",
+          value: "4",
+          note: "Al termine della pipeline getOrElse estrae il valore 4 dal binario Right.",
         },
       ],
+    },
+    "odd-chain": {
+      resultType: "Either<string, number> -> 0",
+      stages: [
+        {
+          stage: "fromNullable",
+          track: "right",
+          value: "Right(3)",
+          note: "3 non è null: parte sul binario Right.",
+        },
+        {
+          stage: "E.chain",
+          track: "left",
+          value: 'Left("3 odd")',
+          note: "3 fallisce isEven: grazie a E.chain il flusso devia subito sul binario Left.",
+        },
+        {
+          stage: "mapLeft",
+          track: "left",
+          value: 'Left("Err: 3")',
+          note: "Essendo sul binario Left, mapLeft intercetta l'errore e aggiunge il prefisso.",
+        },
+        {
+          stage: "getOrElse(0)",
+          track: "left",
+          value: "fallback -> 0",
+          note: "getOrElse vede Left e restituisce in sicurezza il valore di fallback 0.",
+        },
+      ],
+    },
+    "odd-map": {
       resultType: "Either<string, Either<string, number>>",
-      note: "Con E.map l'errore interno resta intrappolato dentro Right(Left(...)): mapLeft esterno non lo vede e il binario Right crede ancora che sia tutto andato bene.",
-    };
+      stages: [
+        {
+          stage: "fromNullable",
+          track: "right",
+          value: "Right(3)",
+          note: "3 non è null: parte sul binario Right.",
+        },
+        {
+          stage: "E.map",
+          track: "right",
+          value: "Right(Left(...))",
+          nested: true,
+          note: "Con E.map il Left interno resta intrappolato dentro un Right: nessun cambio di binario.",
+        },
+        {
+          stage: "mapLeft",
+          track: "right",
+          value: "Right(Left(...))",
+          nested: true,
+          note: "mapLeft esterno guarda solo il livello fuori e non vede l'errore annidato.",
+        },
+        {
+          stage: "getOrElse(0)",
+          track: "right",
+          value: 'Left("3 odd")',
+          nested: true,
+          note: "getOrElse crede sia andato tutto bene ed estrae ancora un Either invece di un numero.",
+        },
+      ],
+    },
+    "null-chain": {
+      resultType: "Either<string, number> -> 0",
+      stages: [
+        {
+          stage: "fromNullable",
+          track: "left",
+          value: 'Left("null")',
+          note: "Appena fromNullable vede null, devia immediatamente sul binario Left.",
+        },
+        {
+          stage: "E.chain",
+          track: "left",
+          value: 'Left("null")',
+          note: "Sul binario Left, E.chain salta completamente doubleIfEven.",
+        },
+        {
+          stage: "mapLeft",
+          track: "left",
+          value: 'Left("Err: null")',
+          note: "mapLeft trasforma il messaggio di errore lungo il binario Left.",
+        },
+        {
+          stage: "getOrElse(0)",
+          track: "left",
+          value: "fallback -> 0",
+          note: "getOrElse chiude la pipeline restituendo il fallback 0.",
+        },
+      ],
+    },
+  };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number> = {},
+  ): SVGElementTagNameMap[K] {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function buildPathD(stages: StageCell[], upto: number): string {
+    const firstStage = stages[0];
+    if (!firstStage) return "";
+    const firstY = firstStage.track === "right" ? RIGHT_Y : LEFT_Y;
+    let d = `M 56 ${firstY}`;
+    let prevX = 56;
+    let prevY = firstY;
+
+    for (let i = 0; i <= upto; i++) {
+      const stage = stages[i];
+      const targetX = STAGE_X[i];
+      if (!stage || targetX === undefined) continue;
+      const targetY = stage.track === "right" ? RIGHT_Y : LEFT_Y;
+      if (targetY === prevY) {
+        d += ` L ${targetX} ${targetY}`;
+      } else {
+        const midX = (prevX + targetX) / 2;
+        d += ` C ${midX} ${prevY}, ${midX} ${targetY}, ${targetX} ${targetY}`;
+      }
+      prevX = targetX;
+      prevY = targetY;
+    }
+    return d;
   }
 
   function initEitherRailways() {
@@ -457,89 +576,244 @@ const { title = "Simulatore interattivo: i due binari di Either (map vs chain)" 
       if (root.dataset.bound === "true") return;
       root.dataset.bound = "true";
 
-      let input: InputKey = "2";
-      let op: OpKey = "chain";
+      let scenario: ScenarioKey = "odd-chain";
+      let stepIdx = 3;
+      let timer: number | null = null;
 
-      const inputBtns = root.querySelectorAll<HTMLButtonElement>("[data-er-input]");
-      const opBtns = root.querySelectorAll<HTMLButtonElement>("[data-er-op]");
-      const rightContainer = root.querySelector<HTMLElement>("[data-er-right-cells]");
-      const leftContainer = root.querySelector<HTMLElement>("[data-er-left-cells]");
+      const scenarioBtns = root.querySelectorAll<HTMLButtonElement>("[data-er-scenario]");
+      const tracksG = root.querySelector<SVGGElement>("[data-er-tracks]");
+      const stationsG = root.querySelector<SVGGElement>("[data-er-stations]");
+      const tokenG = root.querySelector<SVGGElement>("[data-er-token]");
+      const playBtn = root.querySelector<HTMLButtonElement>("[data-er-play]");
+      const playLabel = root.querySelector<HTMLElement>("[data-er-play-label]");
+      const icoPlay = root.querySelector<SVGElement>(".er-ico--play");
+      const icoPause = root.querySelector<SVGElement>(".er-ico--pause");
+      const icoReplay = root.querySelector<SVGElement>(".er-ico--replay");
+      const range = root.querySelector<HTMLInputElement>("[data-er-range]");
+      const counter = root.querySelector<HTMLElement>("[data-er-counter]");
       const typeOut = root.querySelector<HTMLElement>("[data-er-type]");
       const noteOut = root.querySelector<HTMLElement>("[data-er-note]");
 
-      function render() {
-        const view = buildScenario(input, op);
-
-        inputBtns.forEach((btn) => {
-          btn.setAttribute("aria-pressed", String(btn.dataset.erInput === input));
-        });
-        opBtns.forEach((btn) => {
-          btn.setAttribute("aria-pressed", String(btn.dataset.erOp === op));
-        });
-
-        if (rightContainer && leftContainer) {
-          rightContainer.innerHTML = "";
-          leftContainer.innerHTML = "";
-
-          for (const stage of view.stages) {
-            const rightCell = document.createElement("div");
-            rightCell.className = "er-cell";
-            const leftCell = document.createElement("div");
-            leftCell.className = "er-cell";
-
-            const rStage = document.createElement("span");
-            rStage.className = "er-cell-stage";
-            rStage.textContent = stage.stage;
-            const rVal = document.createElement("span");
-            rVal.className = "er-cell-val";
-
-            const lStage = document.createElement("span");
-            lStage.className = "er-cell-stage";
-            lStage.textContent = stage.stage;
-            const lVal = document.createElement("span");
-            lVal.className = "er-cell-val";
-
-            if (stage.track === "right") {
-              rightCell.classList.add(
-                stage.nested ? "er-cell--nested" : "er-cell--active-right",
-              );
-              rVal.textContent = stage.value;
-              lVal.textContent = "—";
-            } else {
-              leftCell.classList.add("er-cell--active-left");
-              lVal.textContent = stage.value;
-              rVal.textContent = "—";
-            }
-
-            rightCell.append(rStage, rVal);
-            leftCell.append(lStage, lVal);
-            rightContainer.appendChild(rightCell);
-            leftContainer.appendChild(leftCell);
-          }
+      function stopPlayback() {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
         }
-
-        if (typeOut) typeOut.textContent = view.resultType;
-        if (noteOut) noteOut.textContent = view.note;
+        updatePlayButton();
       }
 
-      inputBtns.forEach((btn) => {
+      function updatePlayButton() {
+        const isPlaying = timer !== null;
+        const isEnd = stepIdx === 3;
+        if (icoPlay) icoPlay.dataset.hidden = String(isPlaying || isEnd);
+        if (icoPause) icoPause.dataset.hidden = String(!isPlaying);
+        if (icoReplay) icoReplay.dataset.hidden = String(isPlaying || !isEnd);
+        if (playLabel) {
+          playLabel.textContent = isPlaying ? "Pausa" : isEnd ? "Replay" : "Play";
+        }
+      }
+
+      function render() {
+        const spec = SCENARIOS[scenario];
+        const stage = spec.stages[stepIdx];
+        if (!stage) return;
+
+        scenarioBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.erScenario === scenario));
+        });
+
+        if (range) range.value = String(stepIdx);
+        if (counter) counter.textContent = `${stepIdx + 1}/4`;
+        updatePlayButton();
+
+        if (tracksG) {
+          tracksG.innerHTML = "";
+          const rLabel = svgEl("text", {
+            x: 8,
+            y: RIGHT_Y + 4,
+            class: "er-rail-label",
+            fill: "var(--ok-fg)",
+          });
+          rLabel.textContent = "Right";
+          const lLabel = svgEl("text", {
+            x: 8,
+            y: LEFT_Y + 4,
+            class: "er-rail-label",
+            fill: "var(--err-fg)",
+          });
+          lLabel.textContent = "Left";
+
+          const rRail = svgEl("line", {
+            x1: 52,
+            y1: RIGHT_Y,
+            x2: 622,
+            y2: RIGHT_Y,
+            class: "er-rail-base",
+          });
+          const lRail = svgEl("line", {
+            x1: 52,
+            y1: LEFT_Y,
+            x2: 622,
+            y2: LEFT_Y,
+            class: "er-rail-base",
+            "stroke-dasharray": "4 4",
+          });
+
+          const activeColor = stage.nested
+            ? "var(--warn-fg)"
+            : stage.track === "left"
+              ? "var(--err-fg)"
+              : "var(--ok-fg)";
+
+          const activePath = svgEl("path", {
+            d: buildPathD(spec.stages, stepIdx),
+            class: "er-rail-active",
+            stroke: activeColor,
+          });
+
+          tracksG.append(rLabel, lLabel, rRail, lRail, activePath);
+        }
+
+        if (stationsG) {
+          stationsG.innerHTML = "";
+          spec.stages.forEach((item, idx) => {
+            const x = STAGE_X[idx];
+            if (x === undefined) return;
+            const y = item.track === "right" ? RIGHT_Y : LEFT_Y;
+            const reached = idx <= stepIdx;
+            const current = idx === stepIdx;
+
+            const g = svgEl("g", {
+              class: "er-node-g",
+              transform: `translate(${x}, ${y})`,
+              role: "button",
+              tabindex: "0",
+              "aria-label": `${item.stage}: ${item.value}`,
+            });
+
+            let fill = "var(--bg-elevated)";
+            let stroke = "var(--border-strong)";
+            let valFill = "var(--fg)";
+
+            if (reached) {
+              if (item.nested) {
+                fill = "var(--warn-bg)";
+                stroke = "var(--warn-border)";
+                valFill = "var(--warn-fg)";
+              } else if (item.track === "right") {
+                fill = "var(--ok-bg)";
+                stroke = "var(--ok-border)";
+                valFill = "var(--ok-fg)";
+              } else {
+                fill = "var(--err-bg)";
+                stroke = "var(--err-border)";
+                valFill = "var(--err-fg)";
+              }
+            }
+
+            const rect = svgEl("rect", {
+              x: -58,
+              y: -23,
+              width: 116,
+              height: 46,
+              class: "er-node-rect",
+              fill,
+              stroke: current ? "var(--accent)" : stroke,
+              "stroke-width": current ? 2.2 : 1.35,
+              opacity: reached ? 1 : 0.45,
+            });
+
+            const stageTxt = svgEl("text", {
+              x: 0,
+              y: -5,
+              "text-anchor": "middle",
+              class: "er-node-stage",
+              opacity: reached ? 1 : 0.65,
+            });
+            stageTxt.textContent = item.stage;
+
+            const valTxt = svgEl("text", {
+              x: 0,
+              y: 12,
+              "text-anchor": "middle",
+              class: "er-node-val",
+              fill: valFill,
+              opacity: reached ? 1 : 0.55,
+            });
+            valTxt.textContent = item.value;
+
+            g.append(rect, stageTxt, valTxt);
+            g.addEventListener("click", () => {
+              stopPlayback();
+              stepIdx = idx;
+              render();
+            });
+            g.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                stopPlayback();
+                stepIdx = idx;
+                render();
+              }
+            });
+            stationsG.appendChild(g);
+          });
+        }
+
+        if (tokenG) {
+          const tx = STAGE_X[stepIdx];
+          const ty = stage.track === "right" ? RIGHT_Y - 29 : LEFT_Y + 29;
+          const color = stage.nested
+            ? "var(--warn-fg)"
+            : stage.track === "left"
+              ? "var(--err-fg)"
+              : "var(--ok-fg)";
+          tokenG.style.transform = `translate(${tx}px, ${ty}px)`;
+          const ring = tokenG.querySelector<SVGCircleElement>(".er-token-ring");
+          const dot = tokenG.querySelector<SVGCircleElement>(".er-token-dot");
+          if (ring) ring.style.stroke = color;
+          if (dot) dot.style.fill = color;
+        }
+
+        if (typeOut) typeOut.textContent = spec.resultType;
+        if (noteOut) noteOut.textContent = stage.note;
+      }
+
+      scenarioBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
-          const val = btn.dataset.erInput as InputKey | undefined;
-          if (val === "2" || val === "3" || val === "null") {
-            input = val;
-            render();
-          }
+          const key = btn.dataset.erScenario as ScenarioKey | undefined;
+          if (!key || !(key in SCENARIOS)) return;
+          stopPlayback();
+          scenario = key;
+          stepIdx = 3;
+          render();
         });
       });
 
-      opBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const val = btn.dataset.erOp as OpKey | undefined;
-          if (val === "chain" || val === "map") {
-            op = val;
+      range?.addEventListener("input", () => {
+        stopPlayback();
+        stepIdx = Number(range.value);
+        render();
+      });
+
+      playBtn?.addEventListener("click", () => {
+        if (timer !== null) {
+          stopPlayback();
+          return;
+        }
+        if (stepIdx >= 3) {
+          stepIdx = 0;
+          render();
+        }
+        timer = window.setInterval(() => {
+          if (stepIdx < 3) {
+            stepIdx += 1;
             render();
+          } else {
+            stopPlayback();
           }
-        });
+        }, 950);
+        updatePlayButton();
       });
 
       render();
