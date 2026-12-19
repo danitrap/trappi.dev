@@ -12,6 +12,9 @@ lang: en
 draft: false
 ---
 
+import EffectChannelStepper from "@components/EffectChannelStepper.astro";
+import LayerGraph from "@components/LayerGraph.astro";
+
 In earlier posts on this blog, I covered `Option` and `Either` in `fp-ts`. Those two types make null values and errors explicit in TypeScript.
 
 Problems start when `fp-ts` grows beyond pure functions. A real backend workflow runs asynchronously, fails with several errors, and needs dependencies for tests. In `fp-ts`, that code requires many combinator names.
@@ -251,6 +254,8 @@ const createWorkspaceOrHttpStatus = (userId: string, name: string) =>
 
 After `Effect.catchTags`, the `Error` channel of `createWorkspaceOrHttpStatus` is only `StorageError`. TypeScript confirms that this boundary handles `UserNotFound` and `QuotaExceeded`. The caller must still handle `StorageError`.
 
+<EffectChannelStepper />
+
 ## Hide Setup Dependencies with `Layer`
 
 Dependencies often have their own dependencies. For example, the production `WorkspaceRepo` needs a `Database` service.
@@ -298,6 +303,8 @@ const LiveWorkspaceRepoLayer = WorkspaceRepoLive.pipe(
 ```
 
 `createWorkspace` does not know about `Database`. Its requirements stay `UserRepo | WorkspaceRepo`.
+
+<LayerGraph />
 
 In tests, replace live layers with in-memory layers using `Layer.succeed`:
 

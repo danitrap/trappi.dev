@@ -1,0 +1,595 @@
+---
+export interface RecursionFrame {
+  readonly label: string;
+  readonly call: string;
+  readonly head: string | null;
+  readonly tail: readonly string[];
+  readonly accumulatorLabel: string;
+  readonly accumulatorItems: readonly string[];
+  readonly accumulatorMeta: string;
+  readonly branchText: string;
+  readonly branchStatus: "recurse" | "match" | "miss";
+  readonly result?: string;
+  readonly note: string;
+}
+
+export interface RecursionScenario {
+  readonly id: string;
+  readonly label: string;
+  readonly expression: string;
+  readonly frames: readonly RecursionFrame[];
+}
+
+interface Props {
+  title?: string;
+  scenarios: readonly RecursionScenario[];
+}
+
+const {
+  title = "Step-by-step type evaluation",
+  scenarios,
+} = Astro.props;
+
+const serializedScenarios = JSON.stringify(scenarios);
+---
+
+<figure class="trs-card" data-type-stepper>
+  <script type="application/json" data-trs-data set:html={serializedScenarios} />
+
+  <header class="trs-header">
+    <div class="trs-eyebrow">{title}</div>
+    <div class="trs-scenarios" role="group" aria-label="Choose a type expression">
+      {scenarios.map((sc, idx) => (
+        <button
+          type="button"
+          class="trs-pill"
+          data-trs-scenario={sc.id}
+          aria-pressed={idx === 0 ? "true" : "false"}
+        >
+          {sc.label}
+        </button>
+      ))}
+    </div>
+  </header>
+
+  <div class="trs-expr" aria-live="polite">
+    <span class="trs-expr-tag" data-trs-frame-label></span>
+    <code class="trs-expr-code" data-trs-call></code>
+  </div>
+
+  <div class="trs-grid" aria-live="polite">
+    <div class="trs-panel">
+      <div class="trs-panel-title">Pattern match: <code>[infer Head, ...infer Tail]</code></div>
+      <div class="trs-tuple" data-trs-tuple></div>
+    </div>
+
+    <div class="trs-panel">
+      <div class="trs-panel-title">
+        <span data-trs-acc-label>Counter</span>
+        <span class="trs-acc-meta" data-trs-acc-meta></span>
+      </div>
+      <div class="trs-tuple" data-trs-acc></div>
+    </div>
+  </div>
+
+  <div class="trs-branch" data-trs-branch-box aria-live="polite">
+    <span class="trs-branch-badge" data-trs-branch-badge></span>
+    <code class="trs-branch-text" data-trs-branch-text></code>
+  </div>
+
+  <footer class="trs-footer">
+    <p class="trs-note" data-trs-note></p>
+    <div class="trs-controls">
+      <span class="trs-counter tabular" data-trs-step-counter></span>
+      <div class="trs-nav">
+        <button type="button" class="trs-nav-btn" data-trs-prev aria-label="Previous recursion step">
+          ← Prev
+        </button>
+        <button type="button" class="trs-nav-btn" data-trs-next aria-label="Next recursion step">
+          Next →
+        </button>
+      </div>
+    </div>
+  </footer>
+</figure>
+
+<style>
+  .trs-card {
+    --ok-fg: #20633b;
+    --ok-bg: rgba(32, 99, 59, 0.1);
+    --ok-border: rgba(32, 99, 59, 0.3);
+    --err-fg: #9f2d20;
+    --err-bg: rgba(159, 45, 32, 0.1);
+    --err-border: rgba(159, 45, 32, 0.3);
+    --req-fg: #2f527a;
+    --req-bg: rgba(47, 82, 122, 0.1);
+    --req-border: rgba(47, 82, 122, 0.28);
+
+    margin: 1.75rem 0;
+    padding: 1.15rem 1.2rem;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  :global(:root[data-theme="dark"]) .trs-card {
+    --ok-fg: #6bd194;
+    --ok-bg: rgba(107, 209, 148, 0.12);
+    --ok-border: rgba(107, 209, 148, 0.32);
+    --err-fg: #f08377;
+    --err-bg: rgba(240, 131, 119, 0.13);
+    --err-border: rgba(240, 131, 119, 0.32);
+    --req-fg: #8cb7e8;
+    --req-bg: rgba(140, 183, 232, 0.12);
+    --req-border: rgba(140, 183, 232, 0.3);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .trs-card {
+      --ok-fg: #6bd194;
+      --ok-bg: rgba(107, 209, 148, 0.12);
+      --ok-border: rgba(107, 209, 148, 0.32);
+      --err-fg: #f08377;
+      --err-bg: rgba(240, 131, 119, 0.13);
+      --err-border: rgba(240, 131, 119, 0.32);
+      --req-fg: #8cb7e8;
+      --req-bg: rgba(140, 183, 232, 0.12);
+      --req-border: rgba(140, 183, 232, 0.3);
+    }
+  }
+
+  .trs-card code {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .trs-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .trs-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+  }
+
+  .trs-scenarios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .trs-pill {
+    appearance: none;
+    background-color: var(--bg);
+    color: var(--fg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.32rem 0.62rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+      color 140ms var(--ease-out);
+  }
+
+  .trs-pill:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+  }
+
+  .trs-pill[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .trs-expr {
+    background-color: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .trs-expr-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .trs-expr-code {
+    font-size: 0.8rem;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+
+  .trs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .trs-panel {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .trs-panel-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  .trs-acc-meta {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--fg);
+  }
+
+  .trs-tuple {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.85rem;
+  }
+
+  .trs-card :global(.trs-token) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.48rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    border: 1px solid var(--border);
+    background-color: var(--bg-elevated);
+    color: var(--fg-secondary);
+  }
+
+  .trs-card :global(.trs-token--head) {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .trs-card :global(.trs-token--acc) {
+    border-color: var(--req-border);
+    background-color: var(--req-bg);
+    color: var(--req-fg);
+    font-weight: 600;
+  }
+
+  .trs-card :global(.trs-token--empty) {
+    border-style: dashed;
+    color: var(--fg-muted);
+    background-color: transparent;
+  }
+
+  .trs-card :global(.trs-token-role) {
+    font-family: var(--font-sans);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+  }
+
+  .trs-branch {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .trs-branch[data-status="match"] {
+    border-color: var(--ok-border);
+    background-color: var(--ok-bg);
+  }
+
+  .trs-branch[data-status="miss"] {
+    border-color: var(--err-border);
+    background-color: var(--err-bg);
+  }
+
+  .trs-branch-badge {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background-color: var(--bg-elevated);
+    color: var(--fg-secondary);
+  }
+
+  .trs-branch[data-status="match"] .trs-branch-badge {
+    color: var(--ok-fg);
+    border-color: var(--ok-border);
+    background-color: var(--bg);
+  }
+
+  .trs-branch[data-status="miss"] .trs-branch-badge {
+    color: var(--err-fg);
+    border-color: var(--err-border);
+    background-color: var(--bg);
+  }
+
+  .trs-branch-text {
+    font-size: 0.8rem;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+
+  .trs-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .trs-note {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--fg-secondary);
+    flex: 1 1 18rem;
+  }
+
+  .trs-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+  }
+
+  .trs-counter {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--fg-muted);
+  }
+
+  .trs-nav {
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
+  .trs-nav-btn {
+    appearance: none;
+    background-color: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.62rem;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .trs-nav-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background-color: var(--bg-code);
+  }
+
+  .trs-nav-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 600px) {
+    .trs-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  interface FrameData {
+    label: string;
+    call: string;
+    head: string | null;
+    tail: string[];
+    accumulatorLabel: string;
+    accumulatorItems: string[];
+    accumulatorMeta: string;
+    branchText: string;
+    branchStatus: "recurse" | "match" | "miss";
+    result?: string;
+    note: string;
+  }
+
+  interface ScenarioData {
+    id: string;
+    label: string;
+    expression: string;
+    frames: FrameData[];
+  }
+
+  const STATUS_LABELS: Record<FrameData["branchStatus"], string> = {
+    recurse: "recurse",
+    match: "found",
+    miss: "base case",
+  };
+
+  function initTypeSteppers() {
+    document.querySelectorAll<HTMLElement>("[data-type-stepper]").forEach((root) => {
+      if (root.dataset.bound === "true") return;
+      root.dataset.bound = "true";
+
+      const dataEl = root.querySelector<HTMLScriptElement>("[data-trs-data]");
+      if (!dataEl?.textContent) return;
+
+      let scenarios: ScenarioData[] = [];
+      try {
+        scenarios = JSON.parse(dataEl.textContent) as ScenarioData[];
+      } catch {
+        return;
+      }
+      if (scenarios.length === 0) return;
+
+      let scenarioIdx = 0;
+      let frameIdx = 0;
+
+      const scenarioBtns = root.querySelectorAll<HTMLButtonElement>("[data-trs-scenario]");
+      const frameLabelEl = root.querySelector<HTMLElement>("[data-trs-frame-label]");
+      const callEl = root.querySelector<HTMLElement>("[data-trs-call]");
+      const tupleEl = root.querySelector<HTMLElement>("[data-trs-tuple]");
+      const accLabelEl = root.querySelector<HTMLElement>("[data-trs-acc-label]");
+      const accMetaEl = root.querySelector<HTMLElement>("[data-trs-acc-meta]");
+      const accEl = root.querySelector<HTMLElement>("[data-trs-acc]");
+      const branchBox = root.querySelector<HTMLElement>("[data-trs-branch-box]");
+      const branchBadge = root.querySelector<HTMLElement>("[data-trs-branch-badge]");
+      const branchText = root.querySelector<HTMLElement>("[data-trs-branch-text]");
+      const noteEl = root.querySelector<HTMLElement>("[data-trs-note]");
+      const stepCounterEl = root.querySelector<HTMLElement>("[data-trs-step-counter]");
+      const prevBtn = root.querySelector<HTMLButtonElement>("[data-trs-prev]");
+      const nextBtn = root.querySelector<HTMLButtonElement>("[data-trs-next]");
+
+      function render() {
+        const sc = scenarios[scenarioIdx];
+        if (!sc) return;
+        const frame = sc.frames[frameIdx];
+        if (!frame) return;
+
+        scenarioBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.trsScenario === sc.id));
+        });
+
+        if (frameLabelEl) frameLabelEl.textContent = frame.label;
+        if (callEl) callEl.textContent = frame.call;
+
+        if (tupleEl) {
+          tupleEl.innerHTML = "";
+          if (frame.head === null && frame.tail.length === 0) {
+            const empty = document.createElement("span");
+            empty.className = "trs-token trs-token--empty";
+            empty.textContent = "[] (empty tuple)";
+            tupleEl.appendChild(empty);
+          } else {
+            if (frame.head !== null) {
+              const headTok = document.createElement("span");
+              headTok.className = "trs-token trs-token--head";
+              const role = document.createElement("span");
+              role.className = "trs-token-role";
+              role.textContent = "Head";
+              headTok.append(role, document.createTextNode(frame.head));
+              tupleEl.appendChild(headTok);
+            }
+            frame.tail.forEach((item, idx) => {
+              const tok = document.createElement("span");
+              tok.className = "trs-token";
+              if (idx === 0) {
+                const role = document.createElement("span");
+                role.className = "trs-token-role";
+                role.textContent = "Tail";
+                tok.append(role, document.createTextNode(item));
+              } else {
+                tok.textContent = item;
+              }
+              tupleEl.appendChild(tok);
+            });
+          }
+        }
+
+        if (accLabelEl) accLabelEl.textContent = frame.accumulatorLabel;
+        if (accMetaEl) accMetaEl.textContent = frame.accumulatorMeta;
+
+        if (accEl) {
+          accEl.innerHTML = "";
+          if (frame.accumulatorItems.length === 0) {
+            const empty = document.createElement("span");
+            empty.className = "trs-token trs-token--empty";
+            empty.textContent = "[]";
+            accEl.appendChild(empty);
+          } else {
+            frame.accumulatorItems.forEach((item) => {
+              const tok = document.createElement("span");
+              tok.className = "trs-token trs-token--acc";
+              tok.textContent = item;
+              accEl.appendChild(tok);
+            });
+          }
+        }
+
+        if (branchBox) branchBox.dataset.status = frame.branchStatus;
+        if (branchBadge) branchBadge.textContent = STATUS_LABELS[frame.branchStatus];
+        if (branchText) branchText.textContent = frame.branchText;
+        if (noteEl) noteEl.textContent = frame.note;
+        if (stepCounterEl) {
+          stepCounterEl.textContent = `Step ${frameIdx + 1} / ${sc.frames.length}`;
+        }
+        if (prevBtn) prevBtn.disabled = frameIdx === 0;
+        if (nextBtn) nextBtn.disabled = frameIdx === sc.frames.length - 1;
+      }
+
+      scenarioBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.trsScenario;
+          const idx = scenarios.findIndex((s) => s.id === id);
+          if (idx >= 0) {
+            scenarioIdx = idx;
+            frameIdx = 0;
+            render();
+          }
+        });
+      });
+
+      prevBtn?.addEventListener("click", () => {
+        if (frameIdx > 0) {
+          frameIdx -= 1;
+          render();
+        }
+      });
+
+      nextBtn?.addEventListener("click", () => {
+        const sc = scenarios[scenarioIdx];
+        if (sc && frameIdx < sc.frames.length - 1) {
+          frameIdx += 1;
+          render();
+        }
+      });
+
+      render();
+    });
+  }
+
+  initTypeSteppers();
+</script>

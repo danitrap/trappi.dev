@@ -1,0 +1,550 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = "Simulatore interattivo: i due binari di Either (map vs chain)" } = Astro.props;
+---
+
+<figure class="er-card" data-either-railways>
+  <header class="er-header">
+    <div class="er-eyebrow">{title}</div>
+    <div class="er-controls">
+      <div class="er-group" role="group" aria-label="Scegli il valore iniziale">
+        <span class="er-group-label">Input</span>
+        <button type="button" class="er-pill" data-er-input="2" aria-pressed="true">
+          <code>2</code> (pari)
+        </button>
+        <button type="button" class="er-pill" data-er-input="3" aria-pressed="false">
+          <code>3</code> (dispari)
+        </button>
+        <button type="button" class="er-pill" data-er-input="null" aria-pressed="false">
+          <code>null</code>
+        </button>
+      </div>
+
+      <div class="er-group" role="group" aria-label="Scegli operatore">
+        <span class="er-group-label">Operatore</span>
+        <button type="button" class="er-pill" data-er-op="chain" aria-pressed="true">
+          <code>E.chain</code>
+        </button>
+        <button type="button" class="er-pill" data-er-op="map" aria-pressed="false">
+          <code>E.map</code>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="er-tracks" aria-live="polite">
+    <div class="er-track er-track--right">
+      <div class="er-track-label">
+        <span class="er-dot er-dot--right" aria-hidden="true"></span>
+        <span>Right</span>
+        <span class="er-track-sub">successo</span>
+      </div>
+      <div class="er-cells" data-er-right-cells></div>
+    </div>
+
+    <div class="er-track er-track--left">
+      <div class="er-track-label">
+        <span class="er-dot er-dot--left" aria-hidden="true"></span>
+        <span>Left</span>
+        <span class="er-track-sub">errore</span>
+      </div>
+      <div class="er-cells" data-er-left-cells></div>
+    </div>
+  </div>
+
+  <div class="er-summary" aria-live="polite">
+    <div class="er-summary-row">
+      <span class="er-summary-label">Tipo risultante</span>
+      <code class="er-summary-type" data-er-type></code>
+    </div>
+    <p class="er-note" data-er-note></p>
+  </div>
+</figure>
+
+<style>
+  .er-card {
+    --ok-fg: #20633b;
+    --ok-bg: rgba(32, 99, 59, 0.1);
+    --ok-border: rgba(32, 99, 59, 0.3);
+    --err-fg: #9f2d20;
+    --err-bg: rgba(159, 45, 32, 0.1);
+    --err-border: rgba(159, 45, 32, 0.3);
+    --warn-fg: #945200;
+    --warn-bg: rgba(166, 75, 15, 0.12);
+    --warn-border: rgba(166, 75, 15, 0.36);
+
+    margin: 1.75rem 0;
+    padding: 1.15rem 1.2rem;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  :global(:root[data-theme="dark"]) .er-card {
+    --ok-fg: #6bd194;
+    --ok-bg: rgba(107, 209, 148, 0.12);
+    --ok-border: rgba(107, 209, 148, 0.32);
+    --err-fg: #f08377;
+    --err-bg: rgba(240, 131, 119, 0.13);
+    --err-border: rgba(240, 131, 119, 0.32);
+    --warn-fg: #f0ab67;
+    --warn-bg: rgba(224, 145, 69, 0.15);
+    --warn-border: rgba(224, 145, 69, 0.38);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .er-card {
+      --ok-fg: #6bd194;
+      --ok-bg: rgba(107, 209, 148, 0.12);
+      --ok-border: rgba(107, 209, 148, 0.32);
+      --err-fg: #f08377;
+      --err-bg: rgba(240, 131, 119, 0.13);
+      --err-border: rgba(240, 131, 119, 0.32);
+      --warn-fg: #f0ab67;
+      --warn-bg: rgba(224, 145, 69, 0.15);
+      --warn-border: rgba(224, 145, 69, 0.38);
+    }
+  }
+
+  .er-card code {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .er-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+  }
+
+  .er-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+  }
+
+  .er-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+  }
+
+  .er-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .er-group-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+    margin-right: 0.15rem;
+  }
+
+  .er-pill {
+    appearance: none;
+    background-color: var(--bg);
+    color: var(--fg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.58rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+      color 140ms var(--ease-out);
+  }
+
+  .er-pill:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+  }
+
+  .er-pill[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .er-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .er-track {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.8rem;
+  }
+
+  .er-track--right {
+    border-left: 3px solid var(--ok-fg);
+  }
+
+  .er-track--left {
+    border-left: 3px solid var(--err-fg);
+  }
+
+  .er-track-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--fg);
+    margin-bottom: 0.55rem;
+  }
+
+  .er-track-sub {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+
+  .er-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+  }
+
+  .er-dot--right {
+    background-color: var(--ok-fg);
+  }
+
+  .er-dot--left {
+    background-color: var(--err-fg);
+  }
+
+  .er-cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .er-card :global(.er-cell) {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 3.6rem;
+    opacity: 0.52;
+    transition: opacity 150ms var(--ease-out), border-color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  .er-card :global(.er-cell--active-right) {
+    opacity: 1;
+    border-style: solid;
+    border-color: var(--ok-border);
+    background-color: var(--ok-bg);
+  }
+
+  .er-card :global(.er-cell--active-left) {
+    opacity: 1;
+    border-style: solid;
+    border-color: var(--err-border);
+    background-color: var(--err-bg);
+  }
+
+  .er-card :global(.er-cell--nested) {
+    opacity: 1;
+    border-style: solid;
+    border-color: var(--warn-border);
+    background-color: var(--warn-bg);
+  }
+
+  .er-card :global(.er-cell-stage) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--fg-muted);
+  }
+
+  .er-card :global(.er-cell-val) {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+
+  .er-summary {
+    background-color: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .er-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.6rem;
+  }
+
+  .er-summary-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+  }
+
+  .er-summary-type {
+    font-size: 0.8rem;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+
+  .er-note {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--fg-secondary);
+  }
+
+  @media (max-width: 620px) {
+    .er-cells {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script>
+  type InputKey = "2" | "3" | "null";
+  type OpKey = "chain" | "map";
+
+  interface StageCell {
+    stage: string;
+    track: "right" | "left";
+    value: string;
+    nested?: boolean;
+  }
+
+  interface ScenarioView {
+    stages: StageCell[];
+    resultType: string;
+    note: string;
+  }
+
+  function buildScenario(input: InputKey, op: OpKey): ScenarioView {
+    const opLabel = op === "chain" ? "E.chain(doubleIfEven)" : "E.map(doubleIfEven)";
+
+    if (input === "null") {
+      return {
+        stages: [
+          { stage: "1. fromNullable", track: "left", value: 'Left("nullish")' },
+          { stage: `2. ${opLabel}`, track: "left", value: 'Left("nullish")' },
+          { stage: "3. mapLeft(ctx)", track: "left", value: 'Left("Err: nullish")' },
+          { stage: "4. getOrElse(0)", track: "left", value: "fallback -> 0" },
+        ],
+        resultType:
+          op === "chain"
+            ? "Either<string, number>  ->  0"
+            : "Either<string, Either<string, number>>",
+        note: "Appena fromNullable vede null, il flusso passa subito sul binario Left: doubleIfEven viene saltato, mentre mapLeft arricchisce il messaggio d'errore.",
+      };
+    }
+
+    if (input === "2") {
+      if (op === "chain") {
+        return {
+          stages: [
+            { stage: "1. fromNullable", track: "right", value: "Right(2)" },
+            { stage: `2. ${opLabel}`, track: "right", value: "Right(4)" },
+            { stage: "3. mapLeft(ctx)", track: "right", value: "Right(4)" },
+            { stage: "4. getOrElse(0)", track: "right", value: "4" },
+          ],
+          resultType: "Either<string, number>  ->  4",
+          note: "Con E.chain il valore resta sul binario Right e viene appiattito in un solo Either<string, number>: mapLeft non lo tocca e getOrElse estrae 4.",
+        };
+      }
+      return {
+        stages: [
+          { stage: "1. fromNullable", track: "right", value: "Right(2)" },
+          {
+            stage: `2. ${opLabel}`,
+            track: "right",
+            value: "Right(Right(4))",
+            nested: true,
+          },
+          {
+            stage: "3. mapLeft(ctx)",
+            track: "right",
+            value: "Right(Right(4))",
+            nested: true,
+          },
+          {
+            stage: "4. getOrElse(0)",
+            track: "right",
+            value: "Right(4) (ancora Either!)",
+            nested: true,
+          },
+        ],
+        resultType: "Either<string, Either<string, number>>",
+        note: "Con E.map invece ottieni un Either annidato dentro un altro Either: al termine della pipeline hai ancora Right(4) invece del numero 4.",
+      };
+    }
+
+    // input === "3"
+    if (op === "chain") {
+      return {
+        stages: [
+          { stage: "1. fromNullable", track: "right", value: "Right(3)" },
+          { stage: `2. ${opLabel}`, track: "left", value: 'Left("3 not even")' },
+          { stage: "3. mapLeft(ctx)", track: "left", value: 'Left("Err: 3 not even")' },
+          { stage: "4. getOrElse(0)", track: "left", value: "fallback -> 0" },
+        ],
+        resultType: "Either<string, number>  ->  0",
+        note: "3 parte su Right, fallisce il predicato isEven dentro doubleIfEven e grazie a E.chain devia sul binario Left, dove mapLeft può intercettarlo.",
+      };
+    }
+
+    return {
+      stages: [
+        { stage: "1. fromNullable", track: "right", value: "Right(3)" },
+        {
+          stage: `2. ${opLabel}`,
+          track: "right",
+          value: 'Right(Left("3 not even"))',
+          nested: true,
+        },
+        {
+          stage: "3. mapLeft(ctx)",
+          track: "right",
+          value: 'Right(Left("3 not even"))',
+          nested: true,
+        },
+        {
+          stage: "4. getOrElse(0)",
+          track: "right",
+          value: 'Left("3 not even")',
+          nested: true,
+        },
+      ],
+      resultType: "Either<string, Either<string, number>>",
+      note: "Con E.map l'errore interno resta intrappolato dentro Right(Left(...)): mapLeft esterno non lo vede e il binario Right crede ancora che sia tutto andato bene.",
+    };
+  }
+
+  function initEitherRailways() {
+    document.querySelectorAll<HTMLElement>("[data-either-railways]").forEach((root) => {
+      if (root.dataset.bound === "true") return;
+      root.dataset.bound = "true";
+
+      let input: InputKey = "2";
+      let op: OpKey = "chain";
+
+      const inputBtns = root.querySelectorAll<HTMLButtonElement>("[data-er-input]");
+      const opBtns = root.querySelectorAll<HTMLButtonElement>("[data-er-op]");
+      const rightContainer = root.querySelector<HTMLElement>("[data-er-right-cells]");
+      const leftContainer = root.querySelector<HTMLElement>("[data-er-left-cells]");
+      const typeOut = root.querySelector<HTMLElement>("[data-er-type]");
+      const noteOut = root.querySelector<HTMLElement>("[data-er-note]");
+
+      function render() {
+        const view = buildScenario(input, op);
+
+        inputBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.erInput === input));
+        });
+        opBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.erOp === op));
+        });
+
+        if (rightContainer && leftContainer) {
+          rightContainer.innerHTML = "";
+          leftContainer.innerHTML = "";
+
+          for (const stage of view.stages) {
+            const rightCell = document.createElement("div");
+            rightCell.className = "er-cell";
+            const leftCell = document.createElement("div");
+            leftCell.className = "er-cell";
+
+            const rStage = document.createElement("span");
+            rStage.className = "er-cell-stage";
+            rStage.textContent = stage.stage;
+            const rVal = document.createElement("span");
+            rVal.className = "er-cell-val";
+
+            const lStage = document.createElement("span");
+            lStage.className = "er-cell-stage";
+            lStage.textContent = stage.stage;
+            const lVal = document.createElement("span");
+            lVal.className = "er-cell-val";
+
+            if (stage.track === "right") {
+              rightCell.classList.add(
+                stage.nested ? "er-cell--nested" : "er-cell--active-right",
+              );
+              rVal.textContent = stage.value;
+              lVal.textContent = "—";
+            } else {
+              leftCell.classList.add("er-cell--active-left");
+              lVal.textContent = stage.value;
+              rVal.textContent = "—";
+            }
+
+            rightCell.append(rStage, rVal);
+            leftCell.append(lStage, lVal);
+            rightContainer.appendChild(rightCell);
+            leftContainer.appendChild(leftCell);
+          }
+        }
+
+        if (typeOut) typeOut.textContent = view.resultType;
+        if (noteOut) noteOut.textContent = view.note;
+      }
+
+      inputBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.erInput as InputKey | undefined;
+          if (val === "2" || val === "3" || val === "null") {
+            input = val;
+            render();
+          }
+        });
+      });
+
+      opBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.erOp as OpKey | undefined;
+          if (val === "chain" || val === "map") {
+            op = val;
+            render();
+          }
+        });
+      });
+
+      render();
+    });
+  }
+
+  initEitherRailways();
+</script>

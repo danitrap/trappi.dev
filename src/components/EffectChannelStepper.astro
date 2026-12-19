@@ -1,0 +1,791 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = "Interactive trace: Effect<A, E, R> through catchTags" } = Astro.props;
+---
+
+<figure class="ecs-card" data-effect-stepper>
+  <header class="ecs-header">
+    <div class="ecs-eyebrow">{title}</div>
+    <div class="ecs-scenarios" role="group" aria-label="Choose a workflow scenario">
+      <button type="button" class="ecs-pill" data-scenario="ok" aria-pressed="true">
+        <code>u_1</code> · 201 OK
+      </button>
+      <button type="button" class="ecs-pill" data-scenario="quota" aria-pressed="false">
+        <code>u_2</code> · 403 Quota
+      </button>
+      <button type="button" class="ecs-pill" data-scenario="missing" aria-pressed="false">
+        <code>u_9</code> · 404 Missing
+      </button>
+      <button type="button" class="ecs-pill" data-scenario="storage" aria-pressed="false">
+        DB down · <code>StorageError</code>
+      </button>
+    </div>
+  </header>
+
+  <ol class="ecs-steps" aria-label="Pipeline steps">
+    <li>
+      <button type="button" class="ecs-step" data-step="0" aria-current="step">
+        <span class="ecs-step-index">1</span>
+        <span class="ecs-step-name"><code>findById</code></span>
+        <span class="ecs-step-badge" data-step-badge="0">ok</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="ecs-step" data-step="1">
+        <span class="ecs-step-index">2</span>
+        <span class="ecs-step-name"><code>checkQuota</code></span>
+        <span class="ecs-step-badge" data-step-badge="1">ok</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="ecs-step" data-step="2">
+        <span class="ecs-step-index">3</span>
+        <span class="ecs-step-name"><code>create</code></span>
+        <span class="ecs-step-badge" data-step-badge="2">ok</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="ecs-step" data-step="3">
+        <span class="ecs-step-index">4</span>
+        <span class="ecs-step-name"><code>catchTags</code></span>
+        <span class="ecs-step-badge" data-step-badge="3">201</span>
+      </button>
+    </li>
+  </ol>
+
+  <div class="ecs-channels" aria-live="polite">
+    <div class="ecs-channel">
+      <div class="ecs-channel-label">
+        <span class="ecs-tag ecs-tag--a">A</span> Success
+      </div>
+      <div class="ecs-channel-value" data-out-a><code>User</code></div>
+    </div>
+    <div class="ecs-channel">
+      <div class="ecs-channel-label">
+        <span class="ecs-tag ecs-tag--e">E</span> Error channel
+      </div>
+      <div class="ecs-channel-value ecs-pills-row" data-out-e>
+        <span class="ecs-type-chip ecs-type-chip--err">UserNotFound</span>
+      </div>
+    </div>
+    <div class="ecs-channel">
+      <div class="ecs-channel-label">
+        <span class="ecs-tag ecs-tag--r">R</span> Requirements
+      </div>
+      <div class="ecs-channel-value ecs-pills-row" data-out-r>
+        <span class="ecs-type-chip ecs-type-chip--req">UserRepo</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ecs-runtime" aria-live="polite">
+    <span class="ecs-runtime-label">Runtime value</span>
+    <code class="ecs-runtime-value" data-out-runtime></code>
+  </div>
+
+  <footer class="ecs-footer">
+    <p class="ecs-note" data-out-note></p>
+    <div class="ecs-nav">
+      <button type="button" class="ecs-nav-btn" data-prev aria-label="Previous step">
+        ← Prev
+      </button>
+      <button type="button" class="ecs-nav-btn" data-next aria-label="Next step">
+        Next →
+      </button>
+    </div>
+  </footer>
+</figure>
+
+<style>
+  .ecs-card {
+    --ok-fg: #20633b;
+    --ok-bg: rgba(32, 99, 59, 0.1);
+    --ok-border: rgba(32, 99, 59, 0.28);
+    --err-fg: #9f2d20;
+    --err-bg: rgba(159, 45, 32, 0.1);
+    --err-border: rgba(159, 45, 32, 0.28);
+    --req-fg: #2f527a;
+    --req-bg: rgba(47, 82, 122, 0.1);
+    --req-border: rgba(47, 82, 122, 0.26);
+
+    margin: 1.75rem 0;
+    padding: 1.15rem 1.2rem;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  :global(:root[data-theme="dark"]) .ecs-card {
+    --ok-fg: #6bd194;
+    --ok-bg: rgba(107, 209, 148, 0.12);
+    --ok-border: rgba(107, 209, 148, 0.3);
+    --err-fg: #f08377;
+    --err-bg: rgba(240, 131, 119, 0.13);
+    --err-border: rgba(240, 131, 119, 0.32);
+    --req-fg: #8cb7e8;
+    --req-bg: rgba(140, 183, 232, 0.12);
+    --req-border: rgba(140, 183, 232, 0.3);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .ecs-card {
+      --ok-fg: #6bd194;
+      --ok-bg: rgba(107, 209, 148, 0.12);
+      --ok-border: rgba(107, 209, 148, 0.3);
+      --err-fg: #f08377;
+      --err-bg: rgba(240, 131, 119, 0.13);
+      --err-border: rgba(240, 131, 119, 0.32);
+      --req-fg: #8cb7e8;
+      --req-bg: rgba(140, 183, 232, 0.12);
+      --req-border: rgba(140, 183, 232, 0.3);
+    }
+  }
+
+  .ecs-card code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .ecs-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .ecs-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+  }
+
+  .ecs-scenarios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ecs-pill {
+    appearance: none;
+    background-color: var(--bg);
+    color: var(--fg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.34rem 0.62rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+      color 140ms var(--ease-out);
+  }
+
+  .ecs-pill:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+  }
+
+  .ecs-pill[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .ecs-steps {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .ecs-steps li {
+    margin: 0;
+  }
+
+  .ecs-step {
+    width: 100%;
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.55rem 0.65rem;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--fg-secondary);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .ecs-step:hover {
+    border-color: var(--border-strong);
+    color: var(--fg);
+  }
+
+  .ecs-step[aria-current="step"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    color: var(--fg);
+  }
+
+  .ecs-step-index {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--fg-muted);
+  }
+
+  .ecs-step-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .ecs-step-badge {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.08rem 0.36rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+  }
+
+  .ecs-step-badge[data-state="ok"] {
+    color: var(--ok-fg);
+    background-color: var(--ok-bg);
+    border-color: var(--ok-border);
+  }
+
+  .ecs-step-badge[data-state="fail"] {
+    color: var(--err-fg);
+    background-color: var(--err-bg);
+    border-color: var(--err-border);
+  }
+
+  .ecs-step-badge[data-state="recovered"] {
+    color: var(--accent);
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .ecs-step-badge[data-state="skip"] {
+    opacity: 0.65;
+  }
+
+  .ecs-channels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .ecs-channel {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .ecs-channel-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  .ecs-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .ecs-tag--a {
+    color: var(--ok-fg);
+    background-color: var(--ok-bg);
+    border: 1px solid var(--ok-border);
+  }
+
+  .ecs-tag--e {
+    color: var(--err-fg);
+    background-color: var(--err-bg);
+    border: 1px solid var(--err-border);
+  }
+
+  .ecs-tag--r {
+    color: var(--req-fg);
+    background-color: var(--req-bg);
+    border: 1px solid var(--req-border);
+  }
+
+  .ecs-channel-value {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--fg);
+    word-break: break-word;
+  }
+
+  .ecs-pills-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .ecs-card :global(.ecs-type-chip) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.42rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    border: 1px solid var(--border);
+  }
+
+  .ecs-card :global(.ecs-type-chip--err) {
+    color: var(--err-fg);
+    background-color: var(--err-bg);
+    border-color: var(--err-border);
+  }
+
+  .ecs-card :global(.ecs-type-chip--handled) {
+    color: var(--fg-muted);
+    background-color: transparent;
+    border-style: dashed;
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .ecs-card :global(.ecs-type-chip--req) {
+    color: var(--req-fg);
+    background-color: var(--req-bg);
+    border-color: var(--req-border);
+  }
+
+  .ecs-runtime {
+    background-color: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.65rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .ecs-runtime-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .ecs-runtime-value {
+    font-size: 0.8rem;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+
+  .ecs-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .ecs-note {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--fg-secondary);
+    flex: 1 1 20rem;
+  }
+
+  .ecs-nav {
+    display: inline-flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .ecs-nav-btn {
+    appearance: none;
+    background-color: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.62rem;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .ecs-nav-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background-color: var(--bg-code);
+  }
+
+  .ecs-nav-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 600px) {
+    .ecs-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ecs-channels {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  type ScenarioKey = "ok" | "quota" | "missing" | "storage";
+  type BadgeState = "ok" | "fail" | "skip" | "recovered";
+
+  interface StepSnapshot {
+    badge: string;
+    state: BadgeState;
+    a: string;
+    errors: { name: string; handled?: boolean }[];
+    reqs: string[];
+    runtime: string;
+    note: string;
+  }
+
+  const SCENARIOS: Record<ScenarioKey, StepSnapshot[]> = {
+    ok: [
+      {
+        badge: "ok",
+        state: "ok",
+        a: "User",
+        errors: [{ name: "UserNotFound" }],
+        reqs: ["UserRepo"],
+        runtime: '{ id: "u_1", plan: "free", workspaceCount: 1 }',
+        note: "Step 1 loads u_1. UserRepo enters R and UserNotFound enters E.",
+      },
+      {
+        badge: "ok",
+        state: "ok",
+        a: "User",
+        errors: [{ name: "UserNotFound" }, { name: "QuotaExceeded" }],
+        reqs: ["UserRepo"],
+        runtime: "pass (1 < 2 workspaces)",
+        note: "Step 2 checks the quota. yield* widens E to include QuotaExceeded without W combinators.",
+      },
+      {
+        badge: "ok",
+        state: "ok",
+        a: "Workspace",
+        errors: [
+          { name: "UserNotFound" },
+          { name: "QuotaExceeded" },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: '{ id: "ws_1", ownerId: "u_1", name: "beta" }',
+        note: "Step 3 saves the workspace. WorkspaceRepo enters R and StorageError enters E.",
+      },
+      {
+        badge: "201",
+        state: "ok",
+        a: "HttpResponse (201 | 403 | 404)",
+        errors: [
+          { name: "UserNotFound", handled: true },
+          { name: "QuotaExceeded", handled: true },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: '{ status: 201, body: { id: "ws_1", ownerId: "u_1", name: "beta" } }',
+        note: "Effect.catchTags removes UserNotFound and QuotaExceeded from E. Only StorageError remains.",
+      },
+    ],
+    quota: [
+      {
+        badge: "ok",
+        state: "ok",
+        a: "User",
+        errors: [{ name: "UserNotFound" }],
+        reqs: ["UserRepo"],
+        runtime: '{ id: "u_2", plan: "free", workspaceCount: 2 }',
+        note: "Step 1 loads u_2, who already owns 2 workspaces on the free plan.",
+      },
+      {
+        badge: "fail",
+        state: "fail",
+        a: "User",
+        errors: [{ name: "UserNotFound" }, { name: "QuotaExceeded" }],
+        reqs: ["UserRepo"],
+        runtime: 'Fail(QuotaExceeded { userId: "u_2", limit: 2 })',
+        note: "Step 2 fails with QuotaExceeded and short-circuits the generator.",
+      },
+      {
+        badge: "skipped",
+        state: "skip",
+        a: "Workspace",
+        errors: [
+          { name: "UserNotFound" },
+          { name: "QuotaExceeded" },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: "skipped — workspaceRepo.create is never called",
+        note: "Short-circuiting prevents writes after a failed check. Static types still cover the full workflow.",
+      },
+      {
+        badge: "403",
+        state: "recovered",
+        a: "HttpResponse (201 | 403 | 404)",
+        errors: [
+          { name: "UserNotFound", handled: true },
+          { name: "QuotaExceeded", handled: true },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: '{ status: 403, body: "Workspace limit (2) reached for u_2" }',
+        note: "catchTags turns QuotaExceeded into a 403 response and removes it from the Error channel.",
+      },
+    ],
+    missing: [
+      {
+        badge: "fail",
+        state: "fail",
+        a: "User",
+        errors: [{ name: "UserNotFound" }],
+        reqs: ["UserRepo"],
+        runtime: 'Fail(UserNotFound { userId: "u_9" })',
+        note: "Step 1 fails immediately because u_9 does not exist.",
+      },
+      {
+        badge: "skipped",
+        state: "skip",
+        a: "User",
+        errors: [{ name: "UserNotFound" }, { name: "QuotaExceeded" }],
+        reqs: ["UserRepo"],
+        runtime: "skipped — checkQuota is never called",
+        note: "The failure propagates down the Error channel without running checkQuota.",
+      },
+      {
+        badge: "skipped",
+        state: "skip",
+        a: "Workspace",
+        errors: [
+          { name: "UserNotFound" },
+          { name: "QuotaExceeded" },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: "skipped — workspaceRepo.create is never called",
+        note: "No workspace is created while UserNotFound travels to the boundary.",
+      },
+      {
+        badge: "404",
+        state: "recovered",
+        a: "HttpResponse (201 | 403 | 404)",
+        errors: [
+          { name: "UserNotFound", handled: true },
+          { name: "QuotaExceeded", handled: true },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: '{ status: 404, body: "User u_9 not found" }',
+        note: "catchTags maps UserNotFound to a 404 response and drops it from E.",
+      },
+    ],
+    storage: [
+      {
+        badge: "ok",
+        state: "ok",
+        a: "User",
+        errors: [{ name: "UserNotFound" }],
+        reqs: ["UserRepo"],
+        runtime: '{ id: "u_1", plan: "free", workspaceCount: 1 }',
+        note: "Step 1 loads u_1 normally.",
+      },
+      {
+        badge: "ok",
+        state: "ok",
+        a: "User",
+        errors: [{ name: "UserNotFound" }, { name: "QuotaExceeded" }],
+        reqs: ["UserRepo"],
+        runtime: "pass (1 < 2 workspaces)",
+        note: "Step 2 passes the quota check.",
+      },
+      {
+        badge: "fail",
+        state: "fail",
+        a: "Workspace",
+        errors: [
+          { name: "UserNotFound" },
+          { name: "QuotaExceeded" },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: 'Fail(StorageError { cause: "connection refused" })',
+        note: "Step 3 fails with StorageError while writing to storage.",
+      },
+      {
+        badge: "unhandled",
+        state: "fail",
+        a: "HttpResponse (201 | 403 | 404)",
+        errors: [
+          { name: "UserNotFound", handled: true },
+          { name: "QuotaExceeded", handled: true },
+          { name: "StorageError" },
+        ],
+        reqs: ["UserRepo", "WorkspaceRepo"],
+        runtime: 'Fail(StorageError) — bubbles to caller',
+        note: "catchTags did not handle StorageError, so it stays in E and the compiler forces the caller to deal with it.",
+      },
+    ],
+  };
+
+  function initEffectSteppers() {
+    document.querySelectorAll<HTMLElement>("[data-effect-stepper]").forEach((root) => {
+      if (root.dataset.bound === "true") return;
+      root.dataset.bound = "true";
+
+      let scenario: ScenarioKey = "ok";
+      let stepIdx = 3;
+
+      const scenarioBtns = root.querySelectorAll<HTMLButtonElement>("[data-scenario]");
+      const stepBtns = root.querySelectorAll<HTMLButtonElement>("[data-step]");
+      const prevBtn = root.querySelector<HTMLButtonElement>("[data-prev]");
+      const nextBtn = root.querySelector<HTMLButtonElement>("[data-next]");
+      const outA = root.querySelector<HTMLElement>("[data-out-a]");
+      const outE = root.querySelector<HTMLElement>("[data-out-e]");
+      const outR = root.querySelector<HTMLElement>("[data-out-r]");
+      const outRuntime = root.querySelector<HTMLElement>("[data-out-runtime]");
+      const outNote = root.querySelector<HTMLElement>("[data-out-note]");
+
+      function render() {
+        const steps = SCENARIOS[scenario];
+        const snap = steps[stepIdx];
+        if (!snap) return;
+
+        scenarioBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.scenario === scenario));
+        });
+
+        stepBtns.forEach((btn) => {
+          const idx = Number(btn.dataset.step);
+          const item = steps[idx];
+          if (idx === stepIdx) {
+            btn.setAttribute("aria-current", "step");
+          } else {
+            btn.removeAttribute("aria-current");
+          }
+          const badge = btn.querySelector<HTMLElement>("[data-step-badge]");
+          if (badge && item) {
+            badge.textContent = item.badge;
+            badge.dataset.state = item.state;
+          }
+        });
+
+        if (outA) {
+          outA.innerHTML = "";
+          const code = document.createElement("code");
+          code.textContent = snap.a;
+          outA.appendChild(code);
+        }
+
+        if (outE) {
+          outE.innerHTML = "";
+          for (const err of snap.errors) {
+            const chip = document.createElement("span");
+            chip.className = err.handled
+              ? "ecs-type-chip ecs-type-chip--handled"
+              : "ecs-type-chip ecs-type-chip--err";
+            chip.textContent = err.name;
+            if (err.handled) {
+              chip.title = "Handled by Effect.catchTags";
+            }
+            outE.appendChild(chip);
+          }
+        }
+
+        if (outR) {
+          outR.innerHTML = "";
+          for (const req of snap.reqs) {
+            const chip = document.createElement("span");
+            chip.className = "ecs-type-chip ecs-type-chip--req";
+            chip.textContent = req;
+            outR.appendChild(chip);
+          }
+        }
+
+        if (outRuntime) outRuntime.textContent = snap.runtime;
+        if (outNote) outNote.textContent = snap.note;
+        if (prevBtn) prevBtn.disabled = stepIdx === 0;
+        if (nextBtn) nextBtn.disabled = stepIdx === steps.length - 1;
+      }
+
+      scenarioBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.scenario as ScenarioKey | undefined;
+          if (!key || !(key in SCENARIOS)) return;
+          scenario = key;
+          stepIdx = 3;
+          render();
+        });
+      });
+
+      stepBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.step);
+          if (!Number.isNaN(idx)) {
+            stepIdx = idx;
+            render();
+          }
+        });
+      });
+
+      prevBtn?.addEventListener("click", () => {
+        if (stepIdx > 0) {
+          stepIdx -= 1;
+          render();
+        }
+      });
+
+      nextBtn?.addEventListener("click", () => {
+        if (stepIdx < SCENARIOS[scenario].length - 1) {
+          stepIdx += 1;
+          render();
+        }
+      });
+
+      render();
+    });
+  }
+
+  initEffectSteppers();
+</script>

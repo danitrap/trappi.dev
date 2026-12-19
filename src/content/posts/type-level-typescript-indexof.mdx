@@ -10,6 +10,9 @@ lang: en
 draft: false
 ---
 
+import TypeRecursionStepper from "@components/TypeRecursionStepper.astro";
+import { indexOfScenarios } from "@components/type-recursion-scenarios.ts";
+
 Searching for the index of an element in an array is a common operation in programming. In JavaScript, the `indexOf` function provides a way to find the index of the first element that matches a specified value. Let's see how to use it:
 
 ### JavaScript: Using the `indexOf` function
@@ -49,6 +52,11 @@ type NotFoundIndex = IndexOf<List, "404">;
 ```
 
 In this code, we define a type `IndexOf` that takes an array type `Haystack`, an element to search for `Needle`, and an optional counter `Counter` that tracks the length of the array. Using recursive conditional types, we check if the head of the current array is equal to the searched element. If yes, we return the length of the counter, which represents the index of the found element. If not, we recursively call `IndexOf` with the tail of the array and increment the counter. This process continues until we find the element or exhaust the array, in which case we return -1.
+
+<TypeRecursionStepper
+  title="Interactive trace: IndexOf type recursion"
+  scenarios={indexOfScenarios}
+/>
 
 ### Conclusion
 

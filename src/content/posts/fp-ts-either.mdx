@@ -11,6 +11,8 @@ lang: it
 draft: false
 ---
 
+import EitherRailways from "@components/EitherRailways.astro";
+
 Un `Either` rappresenta una computazione che può avere due risultati, chiamati rami o binari (`left` e `right`).
 
 La maggior parte delle volte, lo si usa **per rappresentare una computazione che può fallire**. Il ramo sinistro rappresenta il caso d’errore, il ramo destro il caso di successo.
@@ -133,6 +135,8 @@ E.map(doubleIfEven)(someEvenValue); // Either.Right(Either.Right(4))
 E.chain(doubleIfEven)(someEvenValue); // Either.Right(4)
 E.chain(doubleIfEven)(someOddValue); // Either.Left('validation failed: 3 is not even')
 ```
+
+<EitherRailways />
 
 ## Ottenere il valore dell’Either
 
