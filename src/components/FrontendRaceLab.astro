@@ -8,117 +8,73 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
 <figure class="frl-figure" data-frontend-lab>
   <header class="frl-head">
-    <div class="frl-head-top">
-      <div class="frl-title">{title}</div>
-      <div class="frl-head-actions">
-        <button type="button" class="frl-icon-btn" data-frl-demo aria-label="Play race demo">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
-          </svg>
-          <span>Play race</span>
-        </button>
-        <button type="button" class="frl-icon-btn frl-icon-btn--quiet" data-frl-reset aria-label="Reset lab">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path
-              d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.65"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span>Reset</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="frl-controls-row">
-      <div class="frl-segmented" role="group" aria-label="Select frontend scenario">
-        <button type="button" class="frl-seg-btn" data-frl-tab="nav" aria-pressed="true">
-          Back / Forward fetch
-        </button>
-        <button type="button" class="frl-seg-btn" data-frl-tab="tabs" aria-pressed="false">
-          Two open tabs
-        </button>
-      </div>
-
-      <label class="frl-guard-toggle">
-        <input type="checkbox" class="frl-toggle-input" data-frl-safe />
-        <span class="frl-toggle-track" aria-hidden="true">
-          <span class="frl-toggle-thumb"></span>
-        </span>
-        <span class="frl-toggle-text" data-frl-safe-label>Guard: latestReq check</span>
-      </label>
+    <div class="frl-title">{title}</div>
+    <div class="frl-segmented" role="group" aria-label="Select frontend scenario">
+      <button type="button" class="frl-seg-btn" data-frl-tab="nav" aria-pressed="true">
+        Back / Forward
+      </button>
+      <button type="button" class="frl-seg-btn" data-frl-tab="tabs" aria-pressed="false">
+        Two Tabs
+      </button>
     </div>
   </header>
 
+  <div class="frl-action-bar">
+    <button type="button" class="frl-play-btn" data-frl-demo aria-label="Play race">
+      <svg class="frl-ico frl-ico--play" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
+      </svg>
+      <svg class="frl-ico frl-ico--replay" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+        <path
+          d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span data-frl-demo-label>Play race</span>
+    </button>
+
+    <label class="frl-guard-toggle">
+      <input type="checkbox" class="frl-toggle-input" data-frl-safe />
+      <span class="frl-toggle-track" aria-hidden="true">
+        <span class="frl-toggle-thumb"></span>
+      </span>
+      <span class="frl-toggle-text" data-frl-safe-label>Guard: latestReq</span>
+    </label>
+  </div>
+
   <!-- PANEL 1: Back / Forward Network Flight -->
   <section class="frl-panel" data-frl-panel="nav">
-    <!-- Mini browser chrome + rendered viewport -->
-    <div class="frl-browser-bar">
-      <div class="frl-nav-cluster">
-        <button type="button" class="frl-chrome-btn" data-nav-back aria-label="Browser Back">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M10 3.5L5.5 8L10 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <button type="button" class="frl-chrome-btn" data-nav-fwd aria-label="Browser Forward">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </div>
-
+    <div class="frl-nav-summary" data-nav-screen aria-live="polite">
       <div class="frl-url-pill" data-nav-url-pill>
-        <span class="frl-url-host">app.example/profile/</span><strong class="frl-url-route" data-nav-route>B</strong>
+        <span class="frl-url-host">/profile/</span><strong class="frl-url-route" data-nav-route>B</strong>
       </div>
-
-      <div class="frl-route-quick" role="group" aria-label="Navigate to profile">
-        <button type="button" class="frl-route-btn" data-nav-goto="A">Go to A</button>
-        <button type="button" class="frl-route-btn" data-nav-goto="B">Go to B</button>
+      <div class="frl-viewport-chip">
+        <span class="frl-avatar" data-nav-avatar>…</span>
+        <span class="frl-viewport-text" data-nav-rendered>Loading Profile B…</span>
       </div>
     </div>
 
-    <div class="frl-nav-stage">
-      <!-- Rendered Viewport -->
-      <div class="frl-viewport" data-nav-screen aria-live="polite">
-        <div class="frl-viewport-head">
-          <span class="frl-k">Browser viewport</span>
-          <code class="frl-latest-tag" data-nav-latest>latestReq = #2</code>
-        </div>
-        <div class="frl-profile-preview" data-nav-profile>
-          <span class="frl-avatar" data-nav-avatar>…</span>
-          <div class="frl-profile-copy">
-            <div class="frl-profile-name" data-nav-rendered>Loading Profile B...</div>
-            <div class="frl-profile-sub" data-nav-sub>Waiting for network response</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Interactive SVG Network Wire -->
-      <div class="frl-wire-wrap">
-        <div class="frl-wire-head">
-          <span class="frl-k">Network wire (click any in-flight packet to deliver it now)</span>
-          <span class="frl-wire-count" data-nav-count>2 in flight</span>
-        </div>
-        <svg
-          class="frl-wire-svg"
-          viewBox="0 0 640 124"
-          role="img"
-          aria-label="In-flight network responses traveling from server to browser"
-          data-nav-svg
-        >
-          <g data-nav-wire-bg></g>
-          <g data-nav-wire-packets></g>
-        </svg>
-      </div>
+    <div class="frl-wire-wrap">
+      <svg
+        class="frl-wire-svg"
+        viewBox="0 0 640 112"
+        role="img"
+        aria-label="In-flight network responses traveling from server to browser"
+        data-nav-svg
+      >
+        <g data-nav-wire-bg></g>
+        <g data-nav-wire-packets></g>
+      </svg>
     </div>
 
     <footer class="frl-footer" aria-live="polite">
       <span class="frl-inv" data-nav-inv data-state="ok">
-        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="11" height="11" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <span data-nav-inv-txt>NoStaleRender holds</span>
       </span>
@@ -128,23 +84,19 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
   <!-- PANEL 2: Two Open Tabs & Shared localStorage -->
   <section class="frl-panel" data-frl-panel="tabs" hidden>
-    <!-- Two Browser Tabs Side-by-Side -->
     <div class="frl-tabs-split" aria-live="polite">
-      <div class="frl-tab-pane" data-tab1-pane>
+      <div class="frl-tab-pane">
         <div class="frl-tab-bar">
           <span class="frl-tab-name">Tab 1 · Account</span>
-          <code class="frl-tab-var" data-tab1-user>tabUser = "alice"</code>
+          <code class="frl-tab-var" data-tab1-user>alice</code>
         </div>
         <div class="frl-tab-body">
           <div class="frl-account-row">
             <span class="frl-avatar frl-avatar--alice" data-tab1-avatar>A</span>
-            <div>
-              <div class="frl-account-name" data-tab1-name>Signed in as Alice</div>
-              <div class="frl-account-sub">Active session controller</div>
-            </div>
+            <span class="frl-account-name" data-tab1-name>Signed in as Alice</span>
           </div>
-          <button type="button" class="frl-primary-btn" data-tab1-switch>
-            Log out Alice &amp; sign in as Bob
+          <button type="button" class="frl-step-btn" data-tab1-switch>
+            1. Switch to Bob
           </button>
         </div>
       </div>
@@ -152,30 +104,26 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       <div class="frl-tab-pane" data-tab2-pane>
         <div class="frl-tab-bar">
           <span class="frl-tab-name">Tab 2 · Form</span>
-          <code class="frl-tab-var" data-tab2-user>tabUser = "alice"</code>
+          <code class="frl-tab-var" data-tab2-user>alice</code>
         </div>
         <div class="frl-tab-body">
           <div class="frl-account-row">
             <span class="frl-avatar frl-avatar--alice" data-tab2-avatar>A</span>
-            <div>
-              <div class="frl-account-name" data-tab2-name>Alice's payout form</div>
-              <div class="frl-account-sub" data-tab2-sub>Opened while Alice was signed in</div>
-            </div>
+            <span class="frl-account-name" data-tab2-name>Alice's payout form</span>
           </div>
-          <button type="button" class="frl-primary-btn" data-tab2-submit>
-            Submit form from Tab 2
+          <button type="button" class="frl-step-btn" data-tab2-submit>
+            2. Submit form
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Shared Session & Event Bus SVG -->
     <div class="frl-bus-wrap">
       <svg
         class="frl-bus-svg"
-        viewBox="0 0 640 84"
+        viewBox="0 0 640 72"
         role="img"
-        aria-label="Shared browser storage and cross-tab event bus connecting Tab 1 and Tab 2"
+        aria-label="Shared browser storage connecting Tab 1 and Tab 2"
         data-tabs-svg
       >
         <g data-tabs-bus></g>
@@ -184,8 +132,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
     <footer class="frl-footer" aria-live="polite">
       <span class="frl-inv" data-tabs-inv data-state="ok">
-        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="11" height="11" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <span data-tabs-inv-txt>NoCrossAccountWrite holds</span>
       </span>
@@ -202,9 +150,6 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     --err-fg: #a12a1d;
     --err-bg: rgba(161, 42, 29, 0.11);
     --err-border: rgba(161, 42, 29, 0.34);
-    --warn-fg: #8c5308;
-    --warn-bg: rgba(140, 83, 8, 0.11);
-    --warn-border: rgba(140, 83, 8, 0.34);
     --req-a-fg: #2c5282;
     --req-a-bg: rgba(44, 82, 130, 0.12);
     --req-a-border: rgba(44, 82, 130, 0.34);
@@ -212,13 +157,13 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     --req-b-bg: rgba(156, 74, 18, 0.12);
     --req-b-border: rgba(156, 74, 18, 0.36);
 
-    margin: 2rem 0;
+    margin: 1.75rem 0;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: 12px;
     font-family: var(--font-sans);
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.45;
     overflow: hidden;
   }
 
@@ -229,9 +174,6 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     --err-fg: #f28477;
     --err-bg: rgba(242, 132, 119, 0.14);
     --err-border: rgba(242, 132, 119, 0.36);
-    --warn-fg: #e8b054;
-    --warn-bg: rgba(232, 176, 84, 0.14);
-    --warn-border: rgba(232, 176, 84, 0.35);
     --req-a-fg: #8ab8ec;
     --req-a-bg: rgba(138, 184, 236, 0.14);
     --req-a-border: rgba(138, 184, 236, 0.34);
@@ -248,9 +190,6 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       --err-fg: #f28477;
       --err-bg: rgba(242, 132, 119, 0.14);
       --err-border: rgba(242, 132, 119, 0.36);
-      --warn-fg: #e8b054;
-      --warn-bg: rgba(232, 176, 84, 0.14);
-      --warn-border: rgba(232, 176, 84, 0.35);
       --req-a-fg: #8ab8ec;
       --req-a-bg: rgba(138, 184, 236, 0.14);
       --req-a-border: rgba(138, 184, 236, 0.34);
@@ -270,100 +209,52 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
   }
 
   .frl-head {
-    padding: 1.05rem 1.2rem 0.9rem;
+    padding: 0.9rem 1.1rem 0.85rem;
     border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .frl-head-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.7rem 1rem;
     flex-wrap: wrap;
   }
 
   .frl-title {
     font-family: var(--font-serif);
-    font-size: 1.12rem;
+    font-size: 1.05rem;
     font-weight: 500;
     letter-spacing: -0.015em;
     color: var(--fg);
   }
 
-  .frl-head-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .frl-icon-btn {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.34rem 0.68rem;
-    min-height: 32px;
-    border-radius: 6px;
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 550;
-    cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
-  }
-
-  .frl-icon-btn:hover {
-    border-color: var(--accent);
-    background-color: var(--accent-soft);
-  }
-
-  .frl-icon-btn--quiet {
-    border-color: var(--border);
-    color: var(--fg-secondary);
-  }
-
-  .frl-icon-btn--quiet:hover {
-    color: var(--fg);
-  }
-
-  .frl-controls-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem 1rem;
-  }
-
   .frl-segmented {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 8px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    gap: 2px;
   }
 
   .frl-seg-btn {
     appearance: none;
-    padding: 0.32rem 0.68rem;
-    min-height: 32px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background-color: var(--bg);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--fg-secondary);
     font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 500;
+    font-size: 0.77rem;
+    font-weight: 550;
+    padding: 0.3rem 0.75rem;
+    min-height: 30px;
+    border-radius: 6px;
+    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+    transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
       color 140ms var(--ease-out);
   }
 
   .frl-seg-btn:hover {
     color: var(--fg);
-    border-color: var(--border-strong);
   }
 
   .frl-seg-btn[aria-pressed="true"] {
@@ -372,14 +263,51 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     color: var(--fg);
   }
 
-  /* Custom Switch Toggle */
+  /* Single Action Bar */
+  .frl-action-bar {
+    padding: 0.6rem 1.1rem;
+    background-color: var(--bg-code);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .frl-play-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    min-height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.77rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .frl-play-btn:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .frl-ico[data-hidden="true"] {
+    display: none;
+  }
+
   .frl-guard-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     cursor: pointer;
     user-select: none;
-    font-size: 0.79rem;
+    font-size: 0.77rem;
     font-weight: 550;
     color: var(--fg-secondary);
   }
@@ -393,8 +321,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
   .frl-toggle-track {
     position: relative;
-    width: 34px;
-    height: 20px;
+    width: 32px;
+    height: 18px;
     border-radius: 999px;
     background-color: var(--bg);
     border: 1px solid var(--border-strong);
@@ -406,8 +334,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background-color: var(--fg-muted);
     transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms var(--ease-out);
@@ -432,65 +360,37 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     display: none;
   }
 
-  /* Panel 1: Browser Chrome */
-  .frl-browser-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.2rem;
-    background-color: var(--bg-code);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .frl-nav-cluster {
-    display: inline-flex;
-    gap: 0.25rem;
-  }
-
-  .frl-chrome-btn {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
+  /* Panel 1: Compact URL vs Viewport Row */
+  .frl-nav-summary {
+    padding: 0.7rem 1.1rem;
     background-color: var(--bg);
-    color: var(--fg);
-    cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    transition: background-color 200ms var(--ease-out);
   }
 
-  .frl-chrome-btn:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    background-color: var(--bg-elevated);
-  }
-
-  .frl-chrome-btn:disabled {
-    opacity: 0.38;
-    cursor: not-allowed;
+  .frl-nav-summary[data-violated="true"] {
+    background-color: var(--err-bg);
   }
 
   .frl-url-pill {
-    flex: 1 1 11rem;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    padding: 0.28rem 0.65rem;
-    min-height: 30px;
-    background-color: var(--bg);
+    padding: 0.24rem 0.6rem;
+    background-color: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: 6px;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--fg-muted);
-    transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
   }
 
   .frl-url-pill[data-violated="true"] {
     border-color: var(--err-border);
-    background-color: var(--err-bg);
   }
 
   .frl-url-route {
@@ -498,90 +398,26 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     font-weight: 700;
   }
 
-  .frl-route-quick {
+  .frl-viewport-chip {
     display: inline-flex;
-    gap: 0.3rem;
-  }
-
-  .frl-route-btn {
-    appearance: none;
-    padding: 0.28rem 0.58rem;
-    min-height: 30px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background-color: var(--bg);
-    color: var(--fg-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.76rem;
-    font-weight: 550;
-    cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
-      color 140ms var(--ease-out);
-  }
-
-  .frl-route-btn:hover {
-    color: var(--fg);
-    border-color: var(--accent);
-    background-color: var(--accent-soft);
-  }
-
-  .frl-nav-stage {
-    background-color: var(--bg);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .frl-viewport {
-    padding: 0.85rem 1.2rem;
-    border-bottom: 1px solid var(--border);
-    transition: background-color 220ms var(--ease-out);
-  }
-
-  .frl-viewport[data-violated="true"] {
-    background-color: var(--err-bg);
-  }
-
-  .frl-viewport-head {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.55rem;
-  }
-
-  .frl-k {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: var(--fg-muted);
-  }
-
-  .frl-latest-tag {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--fg-secondary);
-  }
-
-  .frl-profile-preview {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
   }
 
   .frl-avatar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     font-family: var(--font-mono);
-    font-size: 0.88rem;
+    font-size: 0.78rem;
     font-weight: 700;
     border: 1px solid var(--border-strong);
     background-color: var(--bg-elevated);
     color: var(--fg);
     flex-shrink: 0;
-    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out),
-      color 180ms var(--ease-out);
   }
 
   .frl-avatar[data-kind="A"],
@@ -604,39 +440,17 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     color: var(--err-fg);
   }
 
-  .frl-profile-name {
-    font-family: var(--font-serif);
-    font-size: 1.08rem;
-    font-weight: 500;
+  .frl-viewport-text {
+    font-size: 0.86rem;
+    font-weight: 600;
     color: var(--fg);
-    line-height: 1.25;
-  }
-
-  .frl-profile-sub {
-    font-size: 0.76rem;
-    color: var(--fg-muted);
   }
 
   /* Network Wire SVG */
   .frl-wire-wrap {
-    padding: 0.75rem 1.2rem 0.85rem;
-  }
-
-  .frl-wire-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.45rem;
-    flex-wrap: wrap;
-  }
-
-  .frl-wire-count {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--fg-secondary);
-    font-variant-numeric: tabular-nums;
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 0.9rem 0.65rem;
   }
 
   .frl-wire-svg {
@@ -655,7 +469,7 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
   .frl-figure :global(.frl-packet-g) {
     cursor: pointer;
-    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease-out);
+    transition: opacity 200ms var(--ease-out);
   }
 
   .frl-figure :global(.frl-packet-g:hover .frl-packet-pill) {
@@ -667,21 +481,6 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     font-size: 10.5px;
     font-weight: 600;
     pointer-events: none;
-  }
-
-  .frl-figure :global(.frl-bus-pulse) {
-    animation: frlPulseTravel 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  @keyframes frlPulseTravel {
-    0% {
-      stroke-dashoffset: 220;
-      opacity: 1;
-    }
-    100% {
-      stroke-dashoffset: 0;
-      opacity: 0.95;
-    }
   }
 
   /* Panel 2: Two Tabs */
@@ -710,24 +509,21 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem;
-    padding: 0.55rem 0.9rem;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
     background-color: var(--bg-code);
     border-bottom: 1px solid var(--border);
-    flex-wrap: nowrap;
   }
 
   .frl-tab-name {
-    font-size: 0.77rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--fg);
-    white-space: nowrap;
   }
 
   .frl-tab-var {
     font-size: 0.7rem;
     color: var(--fg-muted);
-    white-space: nowrap;
   }
 
   .frl-tab-pane[data-stale="true"] .frl-tab-var {
@@ -736,10 +532,10 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
   }
 
   .frl-tab-body {
-    padding: 0.9rem 1rem 1rem;
+    padding: 0.75rem 0.85rem 0.85rem;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.6rem;
     flex: 1;
     justify-content: space-between;
   }
@@ -747,44 +543,38 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
   .frl-account-row {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.55rem;
   }
 
   .frl-account-name {
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     color: var(--fg);
-    line-height: 1.25;
   }
 
-  .frl-account-sub {
-    font-size: 0.75rem;
-    color: var(--fg-muted);
-  }
-
-  .frl-primary-btn {
+  .frl-step-btn {
     appearance: none;
     width: 100%;
-    padding: 0.46rem 0.75rem;
-    min-height: 36px;
+    padding: 0.4rem 0.65rem;
+    min-height: 34px;
     border-radius: 6px;
     border: 1px solid var(--border-strong);
     background-color: var(--bg-elevated);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-size: 0.79rem;
+    font-size: 0.78rem;
     font-weight: 550;
     cursor: pointer;
     text-align: center;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
 
-  .frl-primary-btn:hover:not(:disabled) {
+  .frl-step-btn:hover:not(:disabled) {
     border-color: var(--accent);
     background-color: var(--accent-soft);
   }
 
-  .frl-primary-btn:disabled {
+  .frl-step-btn:disabled {
     opacity: 0.42;
     cursor: not-allowed;
   }
@@ -792,7 +582,7 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
   .frl-bus-wrap {
     background-color: var(--bg);
     border-bottom: 1px solid var(--border);
-    padding: 0.55rem 1.2rem 0.65rem;
+    padding: 0.45rem 0.9rem 0.55rem;
   }
 
   .frl-bus-svg {
@@ -801,50 +591,55 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     height: auto;
   }
 
-  /* Footer */
+  /* Compact Footer */
   .frl-footer {
-    padding: 0.85rem 1.2rem 1rem;
+    padding: 0.7rem 1.1rem 0.85rem;
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .frl-inv {
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
     font-family: var(--font-mono);
-    font-size: 0.73rem;
+    font-size: 0.71rem;
     font-weight: 600;
-    padding: 0.18rem 0.52rem;
-    border-radius: 5px;
-    border: 1px solid var(--ok-border);
-    background-color: var(--ok-bg);
     color: var(--ok-fg);
   }
 
   .frl-inv[data-state="err"] {
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
     color: var(--err-fg);
+    background-color: var(--err-bg);
+    border: 1px solid var(--err-border);
+    padding: 0.08rem 0.42rem;
+    border-radius: 4px;
   }
 
   .frl-note {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     color: var(--fg-secondary);
-    line-height: 1.5;
+    line-height: 1.45;
   }
 
   @media (max-width: 620px) {
     .frl-head,
-    .frl-browser-bar,
-    .frl-viewport,
-    .frl-wire-wrap,
-    .frl-bus-wrap,
+    .frl-action-bar,
+    .frl-nav-summary,
     .frl-footer {
       padding-inline: 0.9rem;
+    }
+
+    .frl-segmented {
+      width: 100%;
+    }
+
+    .frl-wire-wrap,
+    .frl-bus-wrap {
+      padding-inline: 0.65rem;
     }
 
     .frl-tabs-split {
@@ -859,10 +654,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
   @media (prefers-reduced-motion: reduce) {
     .frl-toggle-thumb,
-    .frl-figure :global(.frl-packet-g),
-    .frl-figure :global(.frl-bus-pulse) {
+    .frl-figure :global(.frl-packet-g) {
       transition: none !important;
-      animation: none !important;
     }
   }
 </style>
@@ -871,8 +664,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
   interface InFlightReq {
     id: number;
     route: "A" | "B";
-    lanePos: number; // 0..1 along the wire (0 = browser, 1 = server)
-    tag?: string;
+    lanePos: number;
+    tag: string;
   }
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -910,17 +703,15 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       let safeMode = false;
       let demoTimers: number[] = [];
 
-      // Panel 1 state — starts live with /A -> /B race queued on the wire
-      let navHistory: ("A" | "B")[] = ["A", "B"];
-      let navPos = 1;
-      let latestReq = 2;
+      // Panel 1 state
+      const route: "B" = "B";
+      const latestReq = 2;
       let rendered: "loading" | "A" | "B" = "loading";
       let inFlight: InFlightReq[] = [
-        { id: 1, route: "A", lanePos: 0.68, tag: "slow" },
-        { id: 2, route: "B", lanePos: 0.34, tag: "fast" },
+        { id: 1, route: "A", lanePos: 0.72, tag: "slow" },
+        { id: 2, route: "B", lanePos: 0.3, tag: "fast" },
       ];
-      let lastDropped: string | null = null;
-      let navNote = "Two fetches are in flight for /profile/B. Click #2 (fast) then #1 (slow) to trigger the race.";
+      let navNote = "Press Play race or click #2 (/B) then #1 (/A) on the wire.";
 
       // Panel 2 state
       let session: "alice" | "bob" = "alice";
@@ -928,35 +719,27 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       let tab2User: "alice" | "bob" = "alice";
       let lastWriteOwner: "none" | "alice" | "bob" = "none";
       let lastWriteAs: "none" | "alice" | "bob" = "none";
-      let syncPulsed = false;
-      let tabsNote = "Switch accounts in Tab 1, then submit the form still open in Tab 2.";
+      let tabsNote = "Press Play race, or switch accounts in Tab 1 and submit Tab 2.";
 
       const tabBtns = root.querySelectorAll<HTMLButtonElement>("[data-frl-tab]");
       const panels = root.querySelectorAll<HTMLElement>("[data-frl-panel]");
       const safeToggle = root.querySelector<HTMLInputElement>("[data-frl-safe]");
       const safeLabel = root.querySelector<HTMLElement>("[data-frl-safe-label]");
       const demoBtn = root.querySelector<HTMLButtonElement>("[data-frl-demo]");
-      const resetBtn = root.querySelector<HTMLButtonElement>("[data-frl-reset]");
+      const playIco = root.querySelector<SVGElement>(".frl-ico--play");
+      const replayIco = root.querySelector<SVGElement>(".frl-ico--replay");
+      const demoLabel = root.querySelector<HTMLElement>("[data-frl-demo-label]");
 
-      // Panel 1 refs
-      const backBtn = root.querySelector<HTMLButtonElement>("[data-nav-back]");
-      const fwdBtn = root.querySelector<HTMLButtonElement>("[data-nav-fwd]");
-      const gotoBtns = root.querySelectorAll<HTMLButtonElement>("[data-nav-goto]");
       const urlPill = root.querySelector<HTMLElement>("[data-nav-url-pill]");
-      const routeEl = root.querySelector<HTMLElement>("[data-nav-route]");
-      const latestEl = root.querySelector<HTMLElement>("[data-nav-latest]");
       const screenEl = root.querySelector<HTMLElement>("[data-nav-screen]");
       const avatarEl = root.querySelector<HTMLElement>("[data-nav-avatar]");
       const renderedEl = root.querySelector<HTMLElement>("[data-nav-rendered]");
-      const subEl = root.querySelector<HTMLElement>("[data-nav-sub]");
-      const countEl = root.querySelector<HTMLElement>("[data-nav-count]");
       const wireBgG = root.querySelector<SVGGElement>("[data-nav-wire-bg]");
       const wirePacketsG = root.querySelector<SVGGElement>("[data-nav-wire-packets]");
       const navInvEl = root.querySelector<HTMLElement>("[data-nav-inv]");
       const navInvTxt = root.querySelector<HTMLElement>("[data-nav-inv-txt]");
       const navNoteEl = root.querySelector<HTMLElement>("[data-nav-note]");
 
-      // Panel 2 refs
       const tab1UserEl = root.querySelector<HTMLElement>("[data-tab1-user]");
       const tab1AvatarEl = root.querySelector<HTMLElement>("[data-tab1-avatar]");
       const tab1NameEl = root.querySelector<HTMLElement>("[data-tab1-name]");
@@ -965,7 +748,6 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       const tab2UserEl = root.querySelector<HTMLElement>("[data-tab2-user]");
       const tab2AvatarEl = root.querySelector<HTMLElement>("[data-tab2-avatar]");
       const tab2NameEl = root.querySelector<HTMLElement>("[data-tab2-name]");
-      const tab2SubEl = root.querySelector<HTMLElement>("[data-tab2-sub]");
       const tab2SubmitBtn = root.querySelector<HTMLButtonElement>("[data-tab2-submit]");
       const tabsBusG = root.querySelector<SVGGElement>("[data-tabs-bus]");
       const tabsInvEl = root.querySelector<HTMLElement>("[data-tabs-inv]");
@@ -977,24 +759,16 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         demoTimers = [];
       }
 
-      function currentRoute(): "A" | "B" {
-        return navHistory[navPos] ?? "A";
-      }
-
       function resetNav() {
         clearDemoTimers();
-        navHistory = ["A", "B"];
-        navPos = 1;
-        latestReq = 2;
         rendered = "loading";
-        lastDropped = null;
         inFlight = [
-          { id: 1, route: "A", lanePos: 0.68, tag: "slow" },
-          { id: 2, route: "B", lanePos: 0.34, tag: "fast" },
+          { id: 1, route: "A", lanePos: 0.72, tag: "slow" },
+          { id: 2, route: "B", lanePos: 0.3, tag: "fast" },
         ];
         navNote = safeMode
-          ? "Guard ON: deliver #2 (/B) then #1 (/A). Stale #1 will be dropped at the browser gate."
-          : "Two fetches are in flight for /profile/B. Click #2 (fast) then #1 (slow) to trigger the race.";
+          ? "Guard ON: Play race to see stale #1 (/A) dropped at the browser gate."
+          : "Press Play race or click #2 (/B) then #1 (/A) on the wire.";
       }
 
       function resetTabs() {
@@ -1004,42 +778,21 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         tab2User = "alice";
         lastWriteOwner = "none";
         lastWriteAs = "none";
-        syncPulsed = false;
         tabsNote = safeMode
-          ? "Guard ON: switching accounts in Tab 1 broadcasts a storage event that syncs Tab 2."
-          : "Switch accounts in Tab 1, then submit the form still open in Tab 2.";
-      }
-
-      function navigateTo(target: "A" | "B", fromHistory: boolean) {
-        clearDemoTimers();
-        if (!fromHistory) {
-          if (target === currentRoute()) return;
-          navHistory = [...navHistory.slice(0, navPos + 1), target];
-          navPos = navHistory.length - 1;
-        }
-        latestReq += 1;
-        rendered = "loading";
-        lastDropped = null;
-        inFlight = [
-          ...inFlight.slice(-2),
-          { id: latestReq, route: target, lanePos: 0.56 },
-        ];
-        navNote = `Navigated to /profile/${target}. Request #${latestReq} is now in flight.`;
-        render();
+          ? "Guard ON: switching Tab 1 broadcasts a storage event that syncs Tab 2."
+          : "Press Play race, or switch accounts in Tab 1 and submit Tab 2.";
       }
 
       function deliverReq(req: InFlightReq) {
         inFlight = inFlight.filter((item) => item.id !== req.id);
         if (safeMode && req.id !== latestReq) {
-          lastDropped = `#${req.id} (/${req.route})`;
           navNote = `Dropped stale response #${req.id} (/${req.route}) because latestReq is #${latestReq}.`;
         } else {
-          lastDropped = null;
           rendered = req.route;
           navNote =
-            rendered === currentRoute()
-              ? `Delivered #${req.id} (/${req.route}). Viewport matches /profile/${currentRoute()}.`
-              : `Race hit! Stale response #${req.id} (/${req.route}) overwrote /profile/${currentRoute()}.`;
+            rendered === route
+              ? `Delivered #${req.id} (/${req.route}): screen matches /profile/${route}.`
+              : `Stale response #${req.id} (/${req.route}) arrived last and overwrote /profile/${route}.`;
         }
         render();
       }
@@ -1049,101 +802,82 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         wireBgG.innerHTML = "";
         wirePacketsG.innerHTML = "";
 
-        const leftX = 94;
-        const rightX = 548;
+        const leftX = 92;
+        const rightX = 552;
 
-        // Browser box on left
         wireBgG.appendChild(
           svgEl("rect", {
             x: 6,
             y: 12,
-            width: 82,
-            height: 98,
+            width: 80,
+            height: 88,
             rx: 8,
             fill: "var(--bg-elevated)",
             stroke: safeMode ? "var(--ok-border)" : "var(--border-strong)",
             "stroke-width": 1.3,
           })
         );
-        wireBgG.appendChild(svgEl("text", { x: 47, y: 58, "text-anchor": "middle", class: "frl-svg-label" }, "BROWSER"));
+        wireBgG.appendChild(svgEl("text", { x: 46, y: 52, "text-anchor": "middle", class: "frl-svg-label" }, "BROWSER"));
         wireBgG.appendChild(
           svgEl(
             "text",
             {
-              x: 47,
-              y: 74,
+              x: 46,
+              y: 67,
               "text-anchor": "middle",
               class: "frl-svg-label",
               style: safeMode ? "fill: var(--ok-fg);" : "fill: var(--fg-muted);",
             },
-            safeMode ? `gate #${latestReq}` : "no guard"
+            safeMode ? "gate #2" : "no guard"
           )
         );
 
-        // Guard shield line when safeMode is ON
         if (safeMode) {
           wireBgG.appendChild(
             svgEl("line", {
               x1: leftX,
               y1: 14,
               x2: leftX,
-              y2: 108,
+              y2: 98,
               stroke: "var(--ok-fg)",
-              "stroke-width": 2.2,
+              "stroke-width": 2,
               "stroke-dasharray": "4 3",
             })
           );
         }
 
-        // Server box on right
         wireBgG.appendChild(
           svgEl("rect", {
             x: rightX + 6,
             y: 12,
-            width: 80,
-            height: 98,
+            width: 76,
+            height: 88,
             rx: 8,
             fill: "var(--bg-elevated)",
             stroke: "var(--border-strong)",
             "stroke-width": 1.3,
           })
         );
-        wireBgG.appendChild(
-          svgEl("text", { x: rightX + 46, y: 64, "text-anchor": "middle", class: "frl-svg-label" }, "API")
-        );
-
-        // Direction guide
-        wireBgG.appendChild(
-          svgEl(
-            "text",
-            { x: (leftX + rightX) / 2, y: 16, "text-anchor": "middle", class: "frl-svg-label" },
-            "← response arrives at browser"
-          )
-        );
+        wireBgG.appendChild(svgEl("text", { x: rightX + 44, y: 59, "text-anchor": "middle", class: "frl-svg-label" }, "API"));
 
         if (inFlight.length === 0) {
-          const msg = lastDropped
-            ? `Guard dropped ${lastDropped}. Click Go to A/B or Back to spawn new fetches.`
-            : "Wire is idle. Click Go to A/B, Back, or Play race.";
           wireBgG.appendChild(
             svgEl(
               "text",
-              { x: (leftX + rightX) / 2, y: 66, "text-anchor": "middle", class: "frl-svg-label" },
-              msg
+              { x: (leftX + rightX) / 2, y: 59, "text-anchor": "middle", class: "frl-svg-label" },
+              "Wire idle — press Replay to run again"
             )
           );
           return;
         }
 
-        const lanes = inFlight.length === 1 ? [64] : inFlight.length === 2 ? [46, 86] : [36, 66, 96];
+        const lanes = inFlight.length === 1 ? [56] : [38, 76];
         inFlight.forEach((req, idx) => {
-          const y = lanes[idx] ?? 64;
-          const isStale = req.id !== latestReq;
+          const y = lanes[idx] ?? 56;
           const isA = req.route === "A";
           const fill = isA ? "var(--req-a-bg)" : "var(--req-b-bg)";
           const stroke = isA ? "var(--req-a-fg)" : "var(--req-b-fg)";
 
-          // Track wire
           wireBgG.appendChild(
             svgEl("line", {
               x1: leftX + 6,
@@ -1155,43 +889,31 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
               "stroke-dasharray": "3 3",
             })
           );
-
-          // Left arrow tip at browser boundary
           wireBgG.appendChild(
             svgEl("path", {
               d: `M ${leftX + 12} ${y - 4} L ${leftX + 5} ${y} L ${leftX + 12} ${y + 4}`,
               fill: "none",
-              stroke: safeMode && isStale ? "var(--ok-fg)" : stroke,
+              stroke: safeMode && req.id !== latestReq ? "var(--ok-fg)" : stroke,
               "stroke-width": 1.5,
               "stroke-linecap": "round",
               "stroke-linejoin": "round",
             })
           );
 
-          // Packet pill positioned along wire
-          const usable = rightX - leftX - 150;
-          const px = leftX + 78 + req.lanePos * usable;
-          const label = `Deliver #${req.id} (/${req.route})${req.tag ? ` · ${req.tag}` : ""}`;
-          const pillW = Math.max(122, label.length * 6.5 + 18);
+          const usable = rightX - leftX - 156;
+          const px = leftX + 80 + req.lanePos * usable;
+          const label = `Deliver #${req.id} (/${req.route}) · ${req.tag}`;
+          const pillW = Math.max(132, label.length * 6.4 + 18);
 
           const g = svgEl("g", { class: "frl-packet-g" });
+          g.appendChild(svgEl("rect", { x: px - pillW / 2, y: y - 13, width: pillW, height: 26, rx: 13, fill: "var(--bg)" }));
           g.appendChild(
             svgEl("rect", {
               x: px - pillW / 2,
-              y: y - 14,
+              y: y - 13,
               width: pillW,
-              height: 28,
-              rx: 14,
-              fill: "var(--bg)",
-            })
-          );
-          g.appendChild(
-            svgEl("rect", {
-              x: px - pillW / 2,
-              y: y - 14,
-              width: pillW,
-              height: 28,
-              rx: 14,
+              height: 26,
+              rx: 13,
               class: "frl-packet-pill",
               fill,
               stroke,
@@ -1199,19 +921,8 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
             })
           );
           g.appendChild(
-            svgEl(
-              "text",
-              {
-                x: px,
-                y: y + 3.5,
-                "text-anchor": "middle",
-                class: "frl-packet-text",
-                fill: stroke,
-              },
-              label
-            )
+            svgEl("text", { x: px, y: y + 3.5, "text-anchor": "middle", class: "frl-packet-text", fill: stroke }, label)
           );
-
           g.addEventListener("click", () => {
             clearDemoTimers();
             deliverReq(req);
@@ -1227,83 +938,50 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         const cx = 320;
         const leftX = 128;
         const rightX = 512;
-        const midY = 46;
+        const midY = 38;
         const switched = session === "bob";
         const tab2Stale = tab2User !== session;
 
-        // Wire Tab 1 -> Shared Session
         tabsBusG.appendChild(
           svgEl("path", {
-            d: `M ${leftX} 6 L ${leftX} ${midY} L ${cx - 88} ${midY}`,
+            d: `M ${leftX} 4 L ${leftX} ${midY} L ${cx - 88} ${midY}`,
             fill: "none",
             stroke: switched ? "var(--req-b-fg)" : "var(--border-strong)",
-            "stroke-width": switched ? 2 : 1.3,
+            "stroke-width": switched ? 1.8 : 1.3,
           })
         );
-
-        // Wire Shared Session -> Tab 2
-        const rightWireColor = safeMode
-          ? syncPulsed
-            ? "var(--ok-fg)"
-            : "var(--ok-border)"
-          : tab2Stale
-            ? "var(--err-fg)"
-            : "var(--border-strong)";
-
         tabsBusG.appendChild(
           svgEl("path", {
-            d: `M ${cx + 88} ${midY} L ${rightX} ${midY} L ${rightX} 6`,
+            d: `M ${cx + 88} ${midY} L ${rightX} ${midY} L ${rightX} 4`,
             fill: "none",
-            stroke: rightWireColor,
-            "stroke-width": safeMode && syncPulsed ? 2.2 : 1.4,
+            stroke: safeMode ? "var(--ok-fg)" : tab2Stale ? "var(--err-fg)" : "var(--border-strong)",
+            "stroke-width": safeMode && switched ? 1.8 : 1.3,
             "stroke-dasharray": safeMode ? "none" : "4 4",
-            class: safeMode && syncPulsed ? "frl-bus-pulse" : "",
-            "stroke-dashoffset": "0",
           })
         );
-
-        // Center Shared Session Node
         tabsBusG.appendChild(
           svgEl("rect", {
             x: cx - 88,
-            y: midY - 20,
+            y: midY - 18,
             width: 176,
-            height: 40,
+            height: 36,
             rx: 8,
             fill: "var(--bg-elevated)",
             stroke: switched ? "var(--req-b-border)" : "var(--border-strong)",
-            "stroke-width": 1.4,
+            "stroke-width": 1.3,
           })
-        );
-        tabsBusG.appendChild(
-          svgEl("text", { x: cx, y: midY - 4, "text-anchor": "middle", class: "frl-svg-label" }, "SHARED COOKIE / STORAGE")
         );
         tabsBusG.appendChild(
           svgEl(
             "text",
             {
               x: cx,
-              y: midY + 11,
+              y: midY + 4,
               "text-anchor": "middle",
               class: "frl-packet-text",
               fill: switched ? "var(--req-b-fg)" : "var(--req-a-fg)",
             },
             `session = "${session}"`
-          )
-        );
-
-        // Bus status label on right side
-        tabsBusG.appendChild(
-          svgEl(
-            "text",
-            {
-              x: (cx + 88 + rightX) / 2,
-              y: midY + 18,
-              "text-anchor": "middle",
-              class: "frl-svg-label",
-              style: safeMode ? "fill: var(--ok-fg);" : tab2Stale ? "fill: var(--err-fg);" : "",
-            },
-            safeMode ? "storage event sync" : "no listener"
           )
         );
       }
@@ -1317,51 +995,44 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         });
 
         if (safeLabel) {
-          safeLabel.textContent =
-            activeTab === "nav" ? "Guard: latestReq check" : "Guard: storage event sync";
+          safeLabel.textContent = activeTab === "nav" ? "Guard: latestReq" : "Guard: storage sync";
         }
 
-        // Panel 1 render
-        const route = currentRoute();
-        const navOk = rendered === "loading" || rendered === route;
-        if (routeEl) routeEl.textContent = route;
-        if (urlPill) urlPill.dataset.violated = String(!navOk);
-        if (latestEl) latestEl.textContent = `latestReq = #${latestReq}`;
-        if (backBtn) backBtn.disabled = navPos === 0;
-        if (fwdBtn) fwdBtn.disabled = navPos >= navHistory.length - 1;
-        if (screenEl) screenEl.dataset.violated = String(!navOk);
-        if (countEl) countEl.textContent = `${inFlight.length} in flight`;
+        const isFinished =
+          activeTab === "nav" ? inFlight.length === 0 : lastWriteOwner !== "none";
+        if (playIco) playIco.setAttribute("data-hidden", String(isFinished));
+        if (replayIco) replayIco.setAttribute("data-hidden", String(!isFinished));
+        if (demoLabel) demoLabel.textContent = isFinished ? "Replay" : "Play race";
 
-        if (avatarEl && renderedEl && subEl) {
+        // Panel 1
+        const navOk = rendered === "loading" || rendered === route;
+        if (urlPill) urlPill.dataset.violated = String(!navOk);
+        if (screenEl) screenEl.dataset.violated = String(!navOk);
+
+        if (avatarEl && renderedEl) {
           if (rendered === "loading") {
             avatarEl.textContent = "…";
             avatarEl.dataset.kind = route;
-            renderedEl.textContent = `Loading Profile ${route}...`;
-            subEl.textContent = "Waiting for response on the wire below";
+            renderedEl.textContent = "Loading Profile B…";
           } else {
             avatarEl.textContent = rendered;
             avatarEl.dataset.kind = navOk ? rendered : "err";
-            renderedEl.textContent = `Profile ${rendered}`;
-            subEl.textContent = navOk
-              ? `Matches current URL /profile/${route}`
-              : `Mismatch! URL is /profile/${route}, but screen shows Profile ${rendered}`;
+            renderedEl.textContent = navOk ? `Showing Profile ${rendered}` : `Showing Profile ${rendered} (stale!)`;
           }
         }
 
         renderWireSvg();
         setInvBadge(navInvEl, navOk);
         if (navInvTxt) {
-          navInvTxt.textContent = navOk
-            ? "NoStaleRender holds"
-            : `NoStaleRender VIOLATED (URL /${route} != UI ${rendered})`;
+          navInvTxt.textContent = navOk ? "NoStaleRender holds" : "NoStaleRender VIOLATED";
         }
         if (navNoteEl) navNoteEl.textContent = navNote;
 
-        // Panel 2 render
+        // Panel 2
         const tabsOk = lastWriteOwner === lastWriteAs;
         const tab2Stale = tab2User !== session;
 
-        if (tab1UserEl) tab1UserEl.textContent = `tabUser = "${tab1User}"`;
+        if (tab1UserEl) tab1UserEl.textContent = tab1User;
         if (tab1AvatarEl) {
           tab1AvatarEl.textContent = tab1User === "alice" ? "A" : "B";
           tab1AvatarEl.className = `frl-avatar ${tab1User === "alice" ? "frl-avatar--alice" : "frl-avatar--bob"}`;
@@ -1370,22 +1041,13 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         if (tab1SwitchBtn) tab1SwitchBtn.disabled = session === "bob";
 
         if (tab2PaneEl) tab2PaneEl.dataset.stale = String(tab2Stale);
-        if (tab2UserEl) {
-          tab2UserEl.textContent = tab2Stale ? `tabUser = "${tab2User}" (stale)` : `tabUser = "${tab2User}"`;
-        }
+        if (tab2UserEl) tab2UserEl.textContent = tab2Stale ? `${tab2User} (stale)` : tab2User;
         if (tab2AvatarEl) {
           tab2AvatarEl.textContent = tab2User === "alice" ? "A" : "B";
           tab2AvatarEl.className = `frl-avatar ${tab2User === "alice" ? "frl-avatar--alice" : "frl-avatar--bob"}`;
         }
         if (tab2NameEl) {
-          tab2NameEl.textContent = tab2User === "alice" ? "Alice's payout form" : "Bob's payout form (synced)";
-        }
-        if (tab2SubEl) {
-          tab2SubEl.textContent = tab2Stale
-            ? "Stale! Cookie already switched to Bob"
-            : tab2User === "bob"
-              ? "Reloaded via storage event"
-              : "Opened while Alice was signed in";
+          tab2NameEl.textContent = tab2User === "alice" ? "Alice's payout form" : "Bob's payout form";
         }
 
         renderTabsBusSvg();
@@ -1393,12 +1055,11 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
         if (tabsInvTxt) {
           tabsInvTxt.textContent = tabsOk
             ? "NoCrossAccountWrite holds"
-            : `NoCrossAccountWrite VIOLATED (${lastWriteOwner}'s form saved as ${lastWriteAs})`;
+            : "NoCrossAccountWrite VIOLATED";
         }
         if (tabsNoteEl) tabsNoteEl.textContent = tabsNote;
       }
 
-      // One-click Play Race Demo
       function playDemo() {
         clearDemoTimers();
         if (activeTab === "nav") {
@@ -1408,13 +1069,13 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
             window.setTimeout(() => {
               const reqB = inFlight.find((r) => r.id === 2);
               if (reqB) deliverReq(reqB);
-            }, 520)
+            }, 480)
           );
           demoTimers.push(
             window.setTimeout(() => {
               const reqA = inFlight.find((r) => r.id === 1);
               if (reqA) deliverReq(reqA);
-            }, 1280)
+            }, 1220)
           );
         } else {
           resetTabs();
@@ -1422,17 +1083,16 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
           demoTimers.push(
             window.setTimeout(() => {
               tab1SwitchBtn?.click();
-            }, 480)
+            }, 450)
           );
           demoTimers.push(
             window.setTimeout(() => {
               tab2SubmitBtn?.click();
-            }, 1300)
+            }, 1200)
           );
         }
       }
 
-      // Bindings
       tabBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const t = btn.dataset.frlTab;
@@ -1453,57 +1113,25 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
       demoBtn?.addEventListener("click", playDemo);
 
-      resetBtn?.addEventListener("click", () => {
-        if (activeTab === "nav") resetNav();
-        else resetTabs();
-        render();
-      });
-
-      gotoBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.dataset.navGoto as "A" | "B" | undefined;
-          if (target === "A" || target === "B") navigateTo(target, false);
-        });
-      });
-
-      backBtn?.addEventListener("click", () => {
-        if (navPos > 0) {
-          navPos -= 1;
-          navigateTo(currentRoute(), true);
-        }
-      });
-
-      fwdBtn?.addEventListener("click", () => {
-        if (navPos < navHistory.length - 1) {
-          navPos += 1;
-          navigateTo(currentRoute(), true);
-        }
-      });
-
       tab1SwitchBtn?.addEventListener("click", () => {
         session = "bob";
         tab1User = "bob";
         if (safeMode) {
           tab2User = "bob";
-          syncPulsed = true;
-          tabsNote = 'Tab 1 switched to "bob". The storage event synced Tab 2 immediately.';
+          tabsNote = 'Tab 1 switched to "bob" and synced Tab 2 via the storage event.';
         } else {
-          tabsNote = 'Tab 1 switched to "bob". Tab 2 has no listener and still holds Alice\'s form.';
+          tabsNote = 'Tab 1 switched to "bob", while Tab 2 still holds Alice\'s open form.';
         }
         render();
       });
 
       tab2SubmitBtn?.addEventListener("click", () => {
-        if (safeMode && tab2User !== session) {
-          tabsNote = "Blocked stale submission in Tab 2 because session changed.";
-        } else {
-          lastWriteOwner = tab2User;
-          lastWriteAs = session;
-          tabsNote =
-            lastWriteOwner === lastWriteAs
-              ? `Saved ${lastWriteOwner}'s form under ${lastWriteAs}'s active session.`
-              : `Bug! Tab 2 submitted Alice's form with Bob's session cookie.`;
-        }
+        lastWriteOwner = tab2User;
+        lastWriteAs = session;
+        tabsNote =
+          lastWriteOwner === lastWriteAs
+            ? `Saved ${lastWriteOwner}'s form under ${lastWriteAs}'s active session.`
+            : "Tab 2 submitted Alice's form under Bob's active session cookie.";
         render();
       });
 
