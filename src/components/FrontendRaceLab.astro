@@ -99,7 +99,7 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
       <!-- Interactive SVG Network Wire -->
       <div class="frl-wire-wrap">
         <div class="frl-wire-head">
-          <span class="frl-k">Network wire — click any in-flight packet to deliver it now</span>
+          <span class="frl-k">Network wire (click any in-flight packet to deliver it now)</span>
           <span class="frl-wire-count" data-nav-count>2 in flight</span>
         </div>
         <svg
@@ -151,7 +151,7 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
 
       <div class="frl-tab-pane" data-tab2-pane>
         <div class="frl-tab-bar">
-          <span class="frl-tab-name">Tab 2 · Payout form</span>
+          <span class="frl-tab-name">Tab 2 · Form</span>
           <code class="frl-tab-var" data-tab2-user>tabUser = "alice"</code>
         </div>
         <div class="frl-tab-body">
@@ -711,21 +711,23 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: 0.45rem;
-    padding: 0.55rem 1rem;
+    padding: 0.55rem 0.9rem;
     background-color: var(--bg-code);
     border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .frl-tab-name {
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     font-weight: 600;
     color: var(--fg);
+    white-space: nowrap;
   }
 
   .frl-tab-var {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--fg-muted);
+    white-space: nowrap;
   }
 
   .frl-tab-pane[data-stale="true"] .frl-tab-var {
@@ -991,7 +993,7 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
           { id: 2, route: "B", lanePos: 0.34, tag: "fast" },
         ];
         navNote = safeMode
-          ? "Guard ON: deliver #2 (/B) then #1 (/A) — stale #1 will be dropped at the browser gate."
+          ? "Guard ON: deliver #2 (/B) then #1 (/A). Stale #1 will be dropped at the browser gate."
           : "Two fetches are in flight for /profile/B. Click #2 (fast) then #1 (slow) to trigger the race.";
       }
 
@@ -1173,6 +1175,16 @@ const { title = "Trigger frontend races in the browser" } = Astro.props;
           const pillW = Math.max(122, label.length * 6.5 + 18);
 
           const g = svgEl("g", { class: "frl-packet-g" });
+          g.appendChild(
+            svgEl("rect", {
+              x: px - pillW / 2,
+              y: y - 14,
+              width: pillW,
+              height: 28,
+              rx: 14,
+              fill: "var(--bg)",
+            })
+          );
           g.appendChild(
             svgEl("rect", {
               x: px - pillW / 2,

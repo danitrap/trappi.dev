@@ -82,14 +82,17 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
       </defs>
 
       <!-- Dynamic swimlane content rendered by script -->
-      <g data-twt-grid></g>
       <g data-twt-window></g>
+      <g data-twt-grid></g>
+      <g class="twt-playhead-beam" data-twt-playhead-beam>
+        <line x1="0" y1="22" x2="0" y2="188" class="twt-playhead-line" />
+      </g>
       <g data-twt-arcs></g>
       <g data-twt-nodes></g>
 
-      <!-- Draggable playhead -->
+      <!-- Draggable playhead handle -->
       <g class="twt-playhead" data-twt-playhead>
-        <line x1="0" y1="18" x2="0" y2="188" class="twt-playhead-line" />
+        <rect x="-14" y="6" width="28" height="24" fill="transparent" />
         <circle cx="0" cy="18" r="6.5" class="twt-playhead-knob" />
         <circle cx="0" cy="18" r="2.2" class="twt-playhead-dot" />
       </g>
@@ -446,12 +449,17 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
     overflow: visible;
   }
 
-  .twt-playhead {
-    cursor: ew-resize;
+  .twt-playhead,
+  .twt-playhead-beam {
     transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .twt-playhead[data-dragging="true"] {
+  .twt-playhead {
+    cursor: ew-resize;
+  }
+
+  .twt-playhead[data-dragging="true"],
+  .twt-playhead-beam[data-dragging="true"] {
     transition: none;
   }
 
@@ -917,7 +925,7 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
 
   const SCENARIOS: Record<ScenarioKey, ScenarioData> = {
     "naive:interleaved": {
-      hint: "Drag Check(w2) right of Debit(w1) — or toggle Serialized — to see why unit tests miss this.",
+      hint: "Drag Check(w2) right of Debit(w1) or toggle Serialized to see why unit tests miss this.",
       window: { fromStep: 1, toStep: 3, label: "STALE READ WINDOW", tone: "err" },
       steps: [
         {
@@ -1262,8 +1270,8 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
   };
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const PAD_LEFT = 62;
-  const PAD_RIGHT = 54;
+  const PAD_LEFT = 86;
+  const PAD_RIGHT = 52;
   const STAGE_W = 640;
   const LANE_Y = { w1: 56, w2: 118, bal: 170 };
 
@@ -1309,6 +1317,7 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
       const arcsG = root.querySelector<SVGGElement>("[data-twt-arcs]");
       const nodesG = root.querySelector<SVGGElement>("[data-twt-nodes]");
       const playheadG = root.querySelector<SVGGElement>("[data-twt-playhead]");
+      const playheadBeamG = root.querySelector<SVGGElement>("[data-twt-playhead-beam]");
 
       const rangeEl = root.querySelector<HTMLInputElement>("[data-twt-range]");
       const stepLabelEl = root.querySelector<HTMLElement>("[data-twt-step-label]");
@@ -1605,6 +1614,19 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
             );
           }
 
+          // Opaque backing so horizontal rail never bleeds through tinted pill
+          g.appendChild(
+            el("rect", {
+              x: x - pillW / 2,
+              y: y - 14,
+              width: pillW,
+              height: 28,
+              rx: 6,
+              ry: 6,
+              fill: "var(--bg)",
+            })
+          );
+
           g.appendChild(
             el("rect", {
               x: x - pillW / 2,
@@ -1675,9 +1697,10 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
           nodesG.appendChild(g);
         });
 
-        // Position playhead
+        // Position playhead + beam
         const px = stepX(stepIdx, total);
         playheadG.style.transform = `translateX(${px}px)`;
+        if (playheadBeamG) playheadBeamG.style.transform = `translateX(${px}px)`;
       }
 
       function render() {
@@ -1770,6 +1793,7 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
         stopPlay();
         draggingPlayhead = true;
         playheadG.dataset.dragging = "true";
+        if (playheadBeamG) playheadBeamG.dataset.dragging = "true";
         playheadG.setPointerCapture(ev.pointerId);
       });
 
@@ -1779,12 +1803,14 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
         const svgX = clientToSvgX(ev.clientX);
         const clampedX = Math.max(PAD_LEFT, Math.min(STAGE_W - PAD_RIGHT, svgX));
         playheadG.style.transform = `translateX(${clampedX}px)`;
+        if (playheadBeamG) playheadBeamG.style.transform = `translateX(${clampedX}px)`;
         const nextIdx = xToNearestStep(clampedX, scen.steps.length);
         if (nextIdx !== stepIdx) {
           stepIdx = nextIdx;
           render();
           // Keep smooth finger tracking while dragging
           playheadG.style.transform = `translateX(${clampedX}px)`;
+          if (playheadBeamG) playheadBeamG.style.transform = `translateX(${clampedX}px)`;
         }
       });
 
@@ -1793,8 +1819,11 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
         draggingPlayhead = false;
         if (playheadG) {
           playheadG.dataset.dragging = "false";
+          if (playheadBeamG) playheadBeamG.dataset.dragging = "false";
           const scen = getScenario();
-          playheadG.style.transform = `translateX(${stepX(stepIdx, scen.steps.length)}px)`;
+          const finalX = stepX(stepIdx, scen.steps.length);
+          playheadG.style.transform = `translateX(${finalX}px)`;
+          if (playheadBeamG) playheadBeamG.style.transform = `translateX(${finalX}px)`;
         }
       };
       playheadG?.addEventListener("pointerup", endPlayheadDrag);
