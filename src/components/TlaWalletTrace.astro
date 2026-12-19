@@ -775,7 +775,7 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
         { step: 1, lane: "w1", label: "Read (100, v0)", kind: "read" },
         { step: 2, lane: "w2", label: "Read (100, v0)", kind: "read" },
         { step: 3, lane: "w1", label: "CAS Commit v1", kind: "ok" },
-        { step: 4, lane: "w2", label: "CAS Fail → idle", kind: "warn" },
+        { step: 4, lane: "w2", label: "CAS Fail", kind: "warn" },
         { step: 5, lane: "w2", label: "Re-read & Reject", kind: "ok" },
       ],
     },
@@ -831,15 +831,15 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
         { step: 1, lane: "w1", label: "Read (100, v0)", kind: "read" },
         { step: 1, lane: "w2", label: "Read (100, v0)", kind: "read" },
         { step: 2, lane: "w1", label: "CAS Commit v1", kind: "ok" },
-        { step: 3, lane: "w2", label: "CAS Fail → idle", kind: "warn" },
+        { step: 3, lane: "w2", label: "CAS Fail", kind: "warn" },
         { step: 4, lane: "w2", label: "Stuttering…", kind: "err" },
       ],
     },
   };
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const PAD_LEFT = 76;
-  const PAD_RIGHT = 48;
+  const PAD_LEFT = 72;
+  const PAD_RIGHT = 62;
   const STAGE_W = 640;
   const LANE_Y = { w1: 48, w2: 104, bal: 154 };
 
@@ -1129,7 +1129,7 @@ const { title = "Explore the wallet race and its fixes" } = Astro.props;
           const reached = n.step <= stepIdx;
           const isCurrent = n.step === stepIdx;
           const colors = nodeColors(n.kind, isCurrent);
-          const pillW = Math.max(82, n.label.length * 6.5 + 16);
+          const pillW = Math.max(74, n.label.length * 6.2 + 14);
 
           const g = el("g", { class: "twt-node-g", opacity: reached ? 1 : 0.45 });
           g.appendChild(
