@@ -3,153 +3,264 @@ interface Props {
   title?: string;
 }
 
-const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Astro.props;
+const { title = "Trigger frontend races in the browser" } = Astro.props;
 ---
 
-<figure class="frl-card" data-frontend-lab>
-  <header class="frl-header">
-    <div class="frl-eyebrow">{title}</div>
-    <div class="frl-top-controls">
-      <div class="frl-group" role="group" aria-label="Select frontend bug">
-        <button type="button" class="frl-pill" data-frl-tab="nav" aria-pressed="true">
-          1. Back / Forward race
+<figure class="frl-figure" data-frontend-lab>
+  <header class="frl-head">
+    <div class="frl-head-top">
+      <div class="frl-title">{title}</div>
+      <div class="frl-head-actions">
+        <button type="button" class="frl-icon-btn" data-frl-demo aria-label="Play race demo">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
+          </svg>
+          <span>Play race</span>
         </button>
-        <button type="button" class="frl-pill" data-frl-tab="tabs" aria-pressed="false">
-          2. Two open tabs
+        <button type="button" class="frl-icon-btn frl-icon-btn--quiet" data-frl-reset aria-label="Reset lab">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>Reset</span>
         </button>
       </div>
-      <label class="frl-switch">
-        <input type="checkbox" data-frl-safe />
-        <span data-frl-safe-label>Enable fix (reqId / storage sync)</span>
+    </div>
+
+    <div class="frl-controls-row">
+      <div class="frl-segmented" role="group" aria-label="Select frontend scenario">
+        <button type="button" class="frl-seg-btn" data-frl-tab="nav" aria-pressed="true">
+          Back / Forward fetch
+        </button>
+        <button type="button" class="frl-seg-btn" data-frl-tab="tabs" aria-pressed="false">
+          Two open tabs
+        </button>
+      </div>
+
+      <label class="frl-guard-toggle">
+        <input type="checkbox" class="frl-toggle-input" data-frl-safe />
+        <span class="frl-toggle-track" aria-hidden="true">
+          <span class="frl-toggle-thumb"></span>
+        </span>
+        <span class="frl-toggle-text" data-frl-safe-label>Guard: latestReq check</span>
       </label>
     </div>
   </header>
 
-  <!-- Panel 1: Browser Back / Forward Race -->
+  <!-- PANEL 1: Back / Forward Network Flight -->
   <section class="frl-panel" data-frl-panel="nav">
-    <div class="frl-browser">
-      <div class="frl-chrome">
-        <div class="frl-nav-btns">
-          <button type="button" class="frl-mini-btn" data-nav-back>← Back</button>
-          <button type="button" class="frl-mini-btn" data-nav-fwd>Forward →</button>
-        </div>
-        <div class="frl-url"><code>app.example/profile/<span data-nav-route>A</span></code></div>
-        <button type="button" class="frl-mini-btn frl-mini-btn--accent" data-nav-go>
-          Go to <span data-nav-other>B</span>
+    <!-- Mini browser chrome + rendered viewport -->
+    <div class="frl-browser-bar">
+      <div class="frl-nav-cluster">
+        <button type="button" class="frl-chrome-btn" data-nav-back aria-label="Browser Back">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M10 3.5L5.5 8L10 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button type="button" class="frl-chrome-btn" data-nav-fwd aria-label="Browser Forward">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
 
-      <div class="frl-screen" data-nav-screen aria-live="polite">
-        <div class="frl-screen-meta">
-          <span>Rendered view</span>
-          <code data-nav-latest>latestReq = #1</code>
+      <div class="frl-url-pill" data-nav-url-pill>
+        <span class="frl-url-host">app.example/profile/</span><strong class="frl-url-route" data-nav-route>B</strong>
+      </div>
+
+      <div class="frl-route-quick" role="group" aria-label="Navigate to profile">
+        <button type="button" class="frl-route-btn" data-nav-goto="A">Go to A</button>
+        <button type="button" class="frl-route-btn" data-nav-goto="B">Go to B</button>
+      </div>
+    </div>
+
+    <div class="frl-nav-stage">
+      <!-- Rendered Viewport -->
+      <div class="frl-viewport" data-nav-screen aria-live="polite">
+        <div class="frl-viewport-head">
+          <span class="frl-k">Browser viewport</span>
+          <code class="frl-latest-tag" data-nav-latest>latestReq = #2</code>
         </div>
-        <div class="frl-screen-body" data-nav-rendered>Loading Profile A...</div>
+        <div class="frl-profile-preview" data-nav-profile>
+          <span class="frl-avatar" data-nav-avatar>…</span>
+          <div class="frl-profile-copy">
+            <div class="frl-profile-name" data-nav-rendered>Loading Profile B...</div>
+            <div class="frl-profile-sub" data-nav-sub>Waiting for network response</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Network Wire -->
+      <div class="frl-wire-wrap">
+        <div class="frl-wire-head">
+          <span class="frl-k">Network wire — click any in-flight packet to deliver it now</span>
+          <span class="frl-wire-count" data-nav-count>2 in flight</span>
+        </div>
+        <svg
+          class="frl-wire-svg"
+          viewBox="0 0 640 124"
+          role="img"
+          aria-label="In-flight network responses traveling from server to browser"
+          data-nav-svg
+        >
+          <g data-nav-wire-bg></g>
+          <g data-nav-wire-packets></g>
+        </svg>
       </div>
     </div>
 
-    <div class="frl-queue" aria-live="polite">
-      <div class="frl-queue-head">
-        <span>In-flight fetches (click any response to deliver it out of order)</span>
-        <button type="button" class="frl-link-btn" data-nav-reset>Reset</button>
-      </div>
-      <div class="frl-queue-list" data-nav-inflight></div>
-    </div>
-
-    <div class="frl-inv-row" aria-live="polite">
-      <span class="frl-inv" data-nav-inv>✓ NoStaleRender holds</span>
-      <span class="frl-hint" data-nav-note></span>
-    </div>
+    <footer class="frl-footer" aria-live="polite">
+      <span class="frl-inv" data-nav-inv data-state="ok">
+        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-nav-inv-txt>NoStaleRender holds</span>
+      </span>
+      <p class="frl-note" data-nav-note></p>
+    </footer>
   </section>
 
-  <!-- Panel 2: Two Open Tabs -->
+  <!-- PANEL 2: Two Open Tabs & Shared localStorage -->
   <section class="frl-panel" data-frl-panel="tabs" hidden>
-    <div class="frl-storage" aria-live="polite">
-      <span class="frl-storage-label">Shared <code>localStorage</code> / session cookie</span>
-      <code class="frl-storage-val" data-tabs-session>session = "alice"</code>
-      <button type="button" class="frl-link-btn" data-tabs-reset>Reset</button>
-    </div>
-
-    <div class="frl-tabs-grid" aria-live="polite">
-      <div class="frl-tab-card">
-        <div class="frl-tab-head">
-          <strong>Tab 1</strong>
-          <code data-tab1-user>tabUser = "alice"</code>
+    <!-- Two Browser Tabs Side-by-Side -->
+    <div class="frl-tabs-split" aria-live="polite">
+      <div class="frl-tab-pane" data-tab1-pane>
+        <div class="frl-tab-bar">
+          <span class="frl-tab-name">Tab 1 · Account</span>
+          <code class="frl-tab-var" data-tab1-user>tabUser = "alice"</code>
         </div>
-        <p class="frl-tab-desc">User switches accounts in Tab 1.</p>
-        <button type="button" class="frl-action-btn" data-tab1-switch>
-          Log out Alice → Sign in as Bob
-        </button>
+        <div class="frl-tab-body">
+          <div class="frl-account-row">
+            <span class="frl-avatar frl-avatar--alice" data-tab1-avatar>A</span>
+            <div>
+              <div class="frl-account-name" data-tab1-name>Signed in as Alice</div>
+              <div class="frl-account-sub">Active session controller</div>
+            </div>
+          </div>
+          <button type="button" class="frl-primary-btn" data-tab1-switch>
+            Log out Alice &amp; sign in as Bob
+          </button>
+        </div>
       </div>
 
-      <div class="frl-tab-card" data-tab2-card>
-        <div class="frl-tab-head">
-          <strong>Tab 2</strong>
-          <code data-tab2-user>tabUser = "alice"</code>
+      <div class="frl-tab-pane" data-tab2-pane>
+        <div class="frl-tab-bar">
+          <span class="frl-tab-name">Tab 2 · Payout form</span>
+          <code class="frl-tab-var" data-tab2-user>tabUser = "alice"</code>
         </div>
-        <p class="frl-tab-desc">Old form stays open in Tab 2.</p>
-        <button type="button" class="frl-action-btn" data-tab2-submit>
-          Submit form from Tab 2
-        </button>
+        <div class="frl-tab-body">
+          <div class="frl-account-row">
+            <span class="frl-avatar frl-avatar--alice" data-tab2-avatar>A</span>
+            <div>
+              <div class="frl-account-name" data-tab2-name>Alice's payout form</div>
+              <div class="frl-account-sub" data-tab2-sub>Opened while Alice was signed in</div>
+            </div>
+          </div>
+          <button type="button" class="frl-primary-btn" data-tab2-submit>
+            Submit form from Tab 2
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="frl-inv-row" aria-live="polite">
-      <span class="frl-inv" data-tabs-inv>✓ NoCrossAccountWrite holds</span>
-      <span class="frl-hint" data-tabs-note></span>
+    <!-- Shared Session & Event Bus SVG -->
+    <div class="frl-bus-wrap">
+      <svg
+        class="frl-bus-svg"
+        viewBox="0 0 640 84"
+        role="img"
+        aria-label="Shared browser storage and cross-tab event bus connecting Tab 1 and Tab 2"
+        data-tabs-svg
+      >
+        <g data-tabs-bus></g>
+      </svg>
     </div>
+
+    <footer class="frl-footer" aria-live="polite">
+      <span class="frl-inv" data-tabs-inv data-state="ok">
+        <svg class="frl-inv-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
+          <path d="M2.5 7.2L5.6 10.2L11.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-tabs-inv-txt>NoCrossAccountWrite holds</span>
+      </span>
+      <p class="frl-note" data-tabs-note></p>
+    </footer>
   </section>
 </figure>
 
 <style>
-  .frl-card {
-    --ok-fg: #20633b;
-    --ok-bg: rgba(32, 99, 59, 0.1);
-    --ok-border: rgba(32, 99, 59, 0.3);
-    --err-fg: #9f2d20;
-    --err-bg: rgba(159, 45, 32, 0.1);
-    --err-border: rgba(159, 45, 32, 0.32);
-    --req-fg: #2f527a;
-    --req-bg: rgba(47, 82, 122, 0.1);
-    --req-border: rgba(47, 82, 122, 0.28);
+  .frl-figure {
+    --ok-fg: #1d6038;
+    --ok-bg: rgba(29, 96, 56, 0.1);
+    --ok-border: rgba(29, 96, 56, 0.28);
+    --err-fg: #a12a1d;
+    --err-bg: rgba(161, 42, 29, 0.11);
+    --err-border: rgba(161, 42, 29, 0.34);
+    --warn-fg: #8c5308;
+    --warn-bg: rgba(140, 83, 8, 0.11);
+    --warn-border: rgba(140, 83, 8, 0.34);
+    --req-a-fg: #2c5282;
+    --req-a-bg: rgba(44, 82, 130, 0.12);
+    --req-a-border: rgba(44, 82, 130, 0.34);
+    --req-b-fg: #9c4a12;
+    --req-b-bg: rgba(156, 74, 18, 0.12);
+    --req-b-border: rgba(156, 74, 18, 0.36);
 
-    margin: 1.75rem 0;
-    padding: 1.15rem 1.2rem;
+    margin: 2rem 0;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     font-family: var(--font-sans);
     font-size: 0.9rem;
     line-height: 1.5;
+    overflow: hidden;
   }
 
-  :global(:root[data-theme="dark"]) .frl-card {
-    --ok-fg: #6bd194;
-    --ok-bg: rgba(107, 209, 148, 0.12);
-    --ok-border: rgba(107, 209, 148, 0.32);
-    --err-fg: #f08377;
-    --err-bg: rgba(240, 131, 119, 0.13);
-    --err-border: rgba(240, 131, 119, 0.34);
-    --req-fg: #8cb7e8;
-    --req-bg: rgba(140, 183, 232, 0.12);
-    --req-border: rgba(140, 183, 232, 0.3);
+  :global(:root[data-theme="dark"]) .frl-figure {
+    --ok-fg: #6fd397;
+    --ok-bg: rgba(111, 211, 151, 0.13);
+    --ok-border: rgba(111, 211, 151, 0.32);
+    --err-fg: #f28477;
+    --err-bg: rgba(242, 132, 119, 0.14);
+    --err-border: rgba(242, 132, 119, 0.36);
+    --warn-fg: #e8b054;
+    --warn-bg: rgba(232, 176, 84, 0.14);
+    --warn-border: rgba(232, 176, 84, 0.35);
+    --req-a-fg: #8ab8ec;
+    --req-a-bg: rgba(138, 184, 236, 0.14);
+    --req-a-border: rgba(138, 184, 236, 0.34);
+    --req-b-fg: #e59c5c;
+    --req-b-bg: rgba(229, 156, 92, 0.14);
+    --req-b-border: rgba(229, 156, 92, 0.36);
   }
 
   @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .frl-card {
-      --ok-fg: #6bd194;
-      --ok-bg: rgba(107, 209, 148, 0.12);
-      --ok-border: rgba(107, 209, 148, 0.32);
-      --err-fg: #f08377;
-      --err-bg: rgba(240, 131, 119, 0.13);
-      --err-border: rgba(240, 131, 119, 0.34);
-      --req-fg: #8cb7e8;
-      --req-bg: rgba(140, 183, 232, 0.12);
-      --req-border: rgba(140, 183, 232, 0.3);
+    :global(:root:not([data-theme="light"])) .frl-figure {
+      --ok-fg: #6fd397;
+      --ok-bg: rgba(111, 211, 151, 0.13);
+      --ok-border: rgba(111, 211, 151, 0.32);
+      --err-fg: #f28477;
+      --err-bg: rgba(242, 132, 119, 0.14);
+      --err-border: rgba(242, 132, 119, 0.36);
+      --warn-fg: #e8b054;
+      --warn-bg: rgba(232, 176, 84, 0.14);
+      --warn-border: rgba(232, 176, 84, 0.35);
+      --req-a-fg: #8ab8ec;
+      --req-a-bg: rgba(138, 184, 236, 0.14);
+      --req-a-border: rgba(138, 184, 236, 0.34);
+      --req-b-fg: #e59c5c;
+      --req-b-bg: rgba(229, 156, 92, 0.14);
+      --req-b-border: rgba(229, 156, 92, 0.36);
     }
   }
 
-  .frl-card code {
+  .frl-figure code {
     font-family: var(--font-mono);
     font-size: 0.82em;
     background: transparent;
@@ -158,22 +269,69 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
     color: inherit;
   }
 
-  .frl-header {
+  .frl-head {
+    padding: 1.05rem 1.2rem 0.9rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
-    margin-bottom: 0.95rem;
+    gap: 0.75rem;
   }
 
-  .frl-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    letter-spacing: 0.02em;
-    color: var(--fg-muted);
-    text-transform: uppercase;
+  .frl-head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
   }
 
-  .frl-top-controls {
+  .frl-title {
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+
+  .frl-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .frl-icon-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.34rem 0.68rem;
+    min-height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .frl-icon-btn:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .frl-icon-btn--quiet {
+    border-color: var(--border);
+    color: var(--fg-secondary);
+  }
+
+  .frl-icon-btn--quiet:hover {
+    color: var(--fg);
+  }
+
+  .frl-controls-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -181,324 +339,528 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
     gap: 0.65rem 1rem;
   }
 
-  .frl-group {
-    display: flex;
+  .frl-segmented {
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.3rem;
   }
 
-  .frl-pill {
+  .frl-seg-btn {
     appearance: none;
+    padding: 0.32rem 0.68rem;
+    min-height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
     background-color: var(--bg);
     color: var(--fg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.32rem 0.62rem;
     font-family: var(--font-sans);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 500;
     cursor: pointer;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
       color 140ms var(--ease-out);
   }
 
-  .frl-pill[aria-pressed="true"] {
+  .frl-seg-btn:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+  }
+
+  .frl-seg-btn[aria-pressed="true"] {
     background-color: var(--accent-soft);
     border-color: var(--accent);
     color: var(--fg);
   }
 
-  .frl-switch {
+  /* Custom Switch Toggle */
+  .frl-guard-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--fg-secondary);
+    gap: 0.5rem;
     cursor: pointer;
     user-select: none;
+    font-size: 0.79rem;
+    font-weight: 550;
+    color: var(--fg-secondary);
   }
 
-  .frl-switch input {
-    accent-color: var(--accent);
-    width: 1rem;
-    height: 1rem;
-    cursor: pointer;
+  .frl-toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
   }
 
-  .frl-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  .frl-toggle-track {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background-color: var(--bg);
+    border: 1px solid var(--border-strong);
+    transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    flex-shrink: 0;
+  }
+
+  .frl-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--fg-muted);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms var(--ease-out);
+  }
+
+  .frl-toggle-input:checked + .frl-toggle-track {
+    background-color: var(--ok-bg);
+    border-color: var(--ok-fg);
+  }
+
+  .frl-toggle-input:checked + .frl-toggle-track .frl-toggle-thumb {
+    transform: translateX(14px);
+    background-color: var(--ok-fg);
+  }
+
+  .frl-toggle-input:focus-visible + .frl-toggle-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .frl-panel[hidden] {
     display: none;
   }
 
-  .frl-browser {
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-
-  .frl-chrome {
+  /* Panel 1: Browser Chrome */
+  .frl-browser-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.65rem;
+    gap: 0.5rem;
+    padding: 0.65rem 1.2rem;
     background-color: var(--bg-code);
     border-bottom: 1px solid var(--border);
   }
 
-  .frl-nav-btns {
+  .frl-nav-cluster {
     display: inline-flex;
-    gap: 0.3rem;
+    gap: 0.25rem;
   }
 
-  .frl-url {
-    flex: 1 1 11rem;
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.22rem 0.55rem;
-    font-size: 0.78rem;
-    color: var(--fg);
-  }
-
-  .frl-mini-btn {
+  .frl-chrome-btn {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
     background-color: var(--bg);
     color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.24rem 0.52rem;
-    font-family: var(--font-sans);
-    font-size: 0.76rem;
-    font-weight: 500;
     cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
 
-  .frl-mini-btn:hover:not(:disabled) {
+  .frl-chrome-btn:hover:not(:disabled) {
     border-color: var(--border-strong);
     background-color: var(--bg-elevated);
   }
 
-  .frl-mini-btn:disabled {
-    opacity: 0.4;
+  .frl-chrome-btn:disabled {
+    opacity: 0.38;
     cursor: not-allowed;
   }
 
-  .frl-mini-btn--accent {
+  .frl-url-pill {
+    flex: 1 1 11rem;
+    display: flex;
+    align-items: center;
+    padding: 0.28rem 0.65rem;
+    min-height: 30px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--fg-muted);
+    transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  }
+
+  .frl-url-pill[data-violated="true"] {
+    border-color: var(--err-border);
+    background-color: var(--err-bg);
+  }
+
+  .frl-url-route {
+    color: var(--fg);
+    font-weight: 700;
+  }
+
+  .frl-route-quick {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+
+  .frl-route-btn {
+    appearance: none;
+    padding: 0.28rem 0.58rem;
+    min-height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background-color: var(--bg);
+    color: var(--fg-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+      color 140ms var(--ease-out);
+  }
+
+  .frl-route-btn:hover {
+    color: var(--fg);
     border-color: var(--accent);
     background-color: var(--accent-soft);
   }
 
-  .frl-screen {
-    padding: 0.75rem 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
+  .frl-nav-stage {
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--border);
   }
 
-  .frl-screen[data-violated="true"] {
+  .frl-viewport {
+    padding: 0.85rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    transition: background-color 220ms var(--ease-out);
+  }
+
+  .frl-viewport[data-violated="true"] {
     background-color: var(--err-bg);
   }
 
-  .frl-screen-meta {
+  .frl-viewport-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .frl-k {
     font-size: 0.74rem;
+    font-weight: 600;
     color: var(--fg-muted);
   }
 
-  .frl-screen-body {
+  .frl-latest-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--fg-secondary);
+  }
+
+  .frl-profile-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .frl-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--fg);
+    flex-shrink: 0;
+    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out),
+      color 180ms var(--ease-out);
+  }
+
+  .frl-avatar[data-kind="A"],
+  .frl-avatar--alice {
+    background-color: var(--req-a-bg);
+    border-color: var(--req-a-border);
+    color: var(--req-a-fg);
+  }
+
+  .frl-avatar[data-kind="B"],
+  .frl-avatar--bob {
+    background-color: var(--req-b-bg);
+    border-color: var(--req-b-border);
+    color: var(--req-b-fg);
+  }
+
+  .frl-avatar[data-kind="err"] {
+    background-color: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-fg);
+  }
+
+  .frl-profile-name {
     font-family: var(--font-serif);
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     font-weight: 500;
     color: var(--fg);
+    line-height: 1.25;
   }
 
-  .frl-queue {
+  .frl-profile-sub {
+    font-size: 0.76rem;
+    color: var(--fg-muted);
+  }
+
+  /* Network Wire SVG */
+  .frl-wire-wrap {
+    padding: 0.75rem 1.2rem 0.85rem;
+  }
+
+  .frl-wire-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .frl-wire-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .frl-wire-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .frl-figure :global(.frl-svg-label) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--fg-muted);
+  }
+
+  .frl-figure :global(.frl-packet-g) {
+    cursor: pointer;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease-out);
+  }
+
+  .frl-figure :global(.frl-packet-g:hover .frl-packet-pill) {
+    stroke-width: 2;
+  }
+
+  .frl-figure :global(.frl-packet-text) {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .frl-figure :global(.frl-bus-pulse) {
+    animation: frlPulseTravel 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes frlPulseTravel {
+    0% {
+      stroke-dashoffset: 220;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0.95;
+    }
+  }
+
+  /* Panel 2: Two Tabs */
+  .frl-tabs-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .frl-tab-pane {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    transition: background-color 200ms var(--ease-out);
   }
 
-  .frl-queue-head {
+  .frl-tab-pane:first-child {
+    border-right: 1px solid var(--border);
+  }
+
+  .frl-tab-pane[data-stale="true"] {
+    background-color: var(--err-bg);
+  }
+
+  .frl-tab-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.76rem;
-    color: var(--fg-muted);
-  }
-
-  .frl-queue-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    min-height: 1.9rem;
-    align-items: center;
-  }
-
-  .frl-card :global(.frl-req-btn) {
-    appearance: none;
-    background-color: var(--req-bg);
-    color: var(--req-fg);
-    border: 1px solid var(--req-border);
-    border-radius: var(--radius-sm);
-    padding: 0.28rem 0.58rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .frl-card :global(.frl-req-btn:hover) {
-    border-color: var(--accent);
-  }
-
-  .frl-card :global(.frl-empty) {
-    font-size: 0.78rem;
-    color: var(--fg-muted);
-    font-style: italic;
-  }
-
-  .frl-link-btn {
-    appearance: none;
-    background: transparent;
-    border: none;
-    padding: 0;
-    font-family: var(--font-sans);
-    font-size: 0.76rem;
-    color: var(--accent);
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .frl-storage {
+    gap: 0.45rem;
+    padding: 0.55rem 1rem;
     background-color: var(--bg-code);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.55rem 0.75rem;
-    display: flex;
+    border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
   }
 
-  .frl-storage-label {
+  .frl-tab-name {
     font-size: 0.78rem;
-    color: var(--fg-muted);
-  }
-
-  .frl-storage-val {
     font-weight: 600;
     color: var(--fg);
   }
 
-  .frl-tabs-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+  .frl-tab-var {
+    font-size: 0.72rem;
+    color: var(--fg-muted);
   }
 
-  .frl-tab-card {
+  .frl-tab-pane[data-stale="true"] .frl-tab-var {
+    color: var(--err-fg);
+    font-weight: 600;
+  }
+
+  .frl-tab-body {
+    padding: 0.9rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .frl-account-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .frl-account-name {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--fg);
+    line-height: 1.25;
+  }
+
+  .frl-account-sub {
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .frl-primary-btn {
+    appearance: none;
+    width: 100%;
+    padding: 0.46rem 0.75rem;
+    min-height: 36px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.79rem;
+    font-weight: 550;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .frl-primary-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .frl-primary-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .frl-bus-wrap {
     background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 1.2rem 0.65rem;
+  }
+
+  .frl-bus-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Footer */
+  .frl-footer {
+    padding: 0.85rem 1.2rem 1rem;
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
   }
 
-  .frl-tab-card[data-stale="true"] {
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-  }
-
-  .frl-tab-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem;
-    font-size: 0.82rem;
-  }
-
-  .frl-tab-desc {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--fg-secondary);
-  }
-
-  .frl-action-btn {
-    appearance: none;
-    background-color: var(--bg-code);
-    color: var(--fg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    padding: 0.36rem 0.6rem;
-    font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .frl-action-btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    background-color: var(--accent-soft);
-  }
-
-  .frl-action-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .frl-inv-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem 0.7rem;
-  }
-
   .frl-inv {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     font-family: var(--font-mono);
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     font-weight: 600;
-    padding: 0.16rem 0.5rem;
-    border-radius: var(--radius-sm);
+    padding: 0.18rem 0.52rem;
+    border-radius: 5px;
     border: 1px solid var(--ok-border);
     background-color: var(--ok-bg);
     color: var(--ok-fg);
   }
 
-  .frl-inv[data-ok="false"] {
+  .frl-inv[data-state="err"] {
     border-color: var(--err-border);
     background-color: var(--err-bg);
     color: var(--err-fg);
   }
 
-  .frl-hint {
-    font-size: 0.82rem;
+  .frl-note {
+    margin: 0;
+    font-size: 0.84rem;
     color: var(--fg-secondary);
+    line-height: 1.5;
   }
 
-  @media (max-width: 600px) {
-    .frl-tabs-grid {
+  @media (max-width: 620px) {
+    .frl-head,
+    .frl-browser-bar,
+    .frl-viewport,
+    .frl-wire-wrap,
+    .frl-bus-wrap,
+    .frl-footer {
+      padding-inline: 0.9rem;
+    }
+
+    .frl-tabs-split {
       grid-template-columns: 1fr;
+    }
+
+    .frl-tab-pane:first-child {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frl-toggle-thumb,
+    .frl-figure :global(.frl-packet-g),
+    .frl-figure :global(.frl-bus-pulse) {
+      transition: none !important;
+      animation: none !important;
     }
   }
 </style>
@@ -507,6 +869,34 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
   interface InFlightReq {
     id: number;
     route: "A" | "B";
+    lanePos: number; // 0..1 along the wire (0 = browser, 1 = server)
+    tag?: string;
+  }
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number> = {},
+    text?: string
+  ): SVGElementTagNameMap[K] {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setInvBadge(badge: HTMLElement | null, ok: boolean) {
+    if (!badge) return;
+    badge.dataset.state = ok ? "ok" : "err";
+    const path = badge.querySelector("path");
+    if (!path) return;
+    path.setAttribute(
+      "d",
+      ok ? "M2.5 7.2L5.6 10.2L11.5 3.8" : "M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5"
+    );
   }
 
   function initFrontendLabs() {
@@ -516,86 +906,122 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
 
       let activeTab: "nav" | "tabs" = "nav";
       let safeMode = false;
+      let demoTimers: number[] = [];
 
-      // State for Panel 1 (Back/Forward)
-      let navHistory: ("A" | "B")[] = ["A"];
-      let navPos = 0;
-      let latestReq = 1;
+      // Panel 1 state — starts live with /A -> /B race queued on the wire
+      let navHistory: ("A" | "B")[] = ["A", "B"];
+      let navPos = 1;
+      let latestReq = 2;
       let rendered: "loading" | "A" | "B" = "loading";
-      let inFlight: InFlightReq[] = [{ id: 1, route: "A" }];
-      let navNote = 'Click "Go to B", then deliver req #1 (/A) to trigger a stale render.';
+      let inFlight: InFlightReq[] = [
+        { id: 1, route: "A", lanePos: 0.68, tag: "slow" },
+        { id: 2, route: "B", lanePos: 0.34, tag: "fast" },
+      ];
+      let lastDropped: string | null = null;
+      let navNote = "Two fetches are in flight for /profile/B. Click #2 (fast) then #1 (slow) to trigger the race.";
 
-      // State for Panel 2 (Two Tabs)
+      // Panel 2 state
       let session: "alice" | "bob" = "alice";
       let tab1User: "alice" | "bob" = "alice";
       let tab2User: "alice" | "bob" = "alice";
       let lastWriteOwner: "none" | "alice" | "bob" = "none";
       let lastWriteAs: "none" | "alice" | "bob" = "none";
-      let tabsNote = "Switch account in Tab 1, then submit the open form in Tab 2.";
+      let syncPulsed = false;
+      let tabsNote = "Switch accounts in Tab 1, then submit the form still open in Tab 2.";
 
       const tabBtns = root.querySelectorAll<HTMLButtonElement>("[data-frl-tab]");
       const panels = root.querySelectorAll<HTMLElement>("[data-frl-panel]");
       const safeToggle = root.querySelector<HTMLInputElement>("[data-frl-safe]");
+      const safeLabel = root.querySelector<HTMLElement>("[data-frl-safe-label]");
+      const demoBtn = root.querySelector<HTMLButtonElement>("[data-frl-demo]");
+      const resetBtn = root.querySelector<HTMLButtonElement>("[data-frl-reset]");
 
       // Panel 1 refs
       const backBtn = root.querySelector<HTMLButtonElement>("[data-nav-back]");
       const fwdBtn = root.querySelector<HTMLButtonElement>("[data-nav-fwd]");
-      const goBtn = root.querySelector<HTMLButtonElement>("[data-nav-go]");
+      const gotoBtns = root.querySelectorAll<HTMLButtonElement>("[data-nav-goto]");
+      const urlPill = root.querySelector<HTMLElement>("[data-nav-url-pill]");
       const routeEl = root.querySelector<HTMLElement>("[data-nav-route]");
-      const otherEl = root.querySelector<HTMLElement>("[data-nav-other]");
       const latestEl = root.querySelector<HTMLElement>("[data-nav-latest]");
       const screenEl = root.querySelector<HTMLElement>("[data-nav-screen]");
+      const avatarEl = root.querySelector<HTMLElement>("[data-nav-avatar]");
       const renderedEl = root.querySelector<HTMLElement>("[data-nav-rendered]");
-      const inflightEl = root.querySelector<HTMLElement>("[data-nav-inflight]");
+      const subEl = root.querySelector<HTMLElement>("[data-nav-sub]");
+      const countEl = root.querySelector<HTMLElement>("[data-nav-count]");
+      const wireBgG = root.querySelector<SVGGElement>("[data-nav-wire-bg]");
+      const wirePacketsG = root.querySelector<SVGGElement>("[data-nav-wire-packets]");
       const navInvEl = root.querySelector<HTMLElement>("[data-nav-inv]");
+      const navInvTxt = root.querySelector<HTMLElement>("[data-nav-inv-txt]");
       const navNoteEl = root.querySelector<HTMLElement>("[data-nav-note]");
-      const navResetBtn = root.querySelector<HTMLButtonElement>("[data-nav-reset]");
 
       // Panel 2 refs
-      const sessionEl = root.querySelector<HTMLElement>("[data-tabs-session]");
       const tab1UserEl = root.querySelector<HTMLElement>("[data-tab1-user]");
-      const tab2UserEl = root.querySelector<HTMLElement>("[data-tab2-user]");
-      const tab2CardEl = root.querySelector<HTMLElement>("[data-tab2-card]");
+      const tab1AvatarEl = root.querySelector<HTMLElement>("[data-tab1-avatar]");
+      const tab1NameEl = root.querySelector<HTMLElement>("[data-tab1-name]");
       const tab1SwitchBtn = root.querySelector<HTMLButtonElement>("[data-tab1-switch]");
+      const tab2PaneEl = root.querySelector<HTMLElement>("[data-tab2-pane]");
+      const tab2UserEl = root.querySelector<HTMLElement>("[data-tab2-user]");
+      const tab2AvatarEl = root.querySelector<HTMLElement>("[data-tab2-avatar]");
+      const tab2NameEl = root.querySelector<HTMLElement>("[data-tab2-name]");
+      const tab2SubEl = root.querySelector<HTMLElement>("[data-tab2-sub]");
       const tab2SubmitBtn = root.querySelector<HTMLButtonElement>("[data-tab2-submit]");
+      const tabsBusG = root.querySelector<SVGGElement>("[data-tabs-bus]");
       const tabsInvEl = root.querySelector<HTMLElement>("[data-tabs-inv]");
+      const tabsInvTxt = root.querySelector<HTMLElement>("[data-tabs-inv-txt]");
       const tabsNoteEl = root.querySelector<HTMLElement>("[data-tabs-note]");
-      const tabsResetBtn = root.querySelector<HTMLButtonElement>("[data-tabs-reset]");
+
+      function clearDemoTimers() {
+        demoTimers.forEach((id) => window.clearTimeout(id));
+        demoTimers = [];
+      }
 
       function currentRoute(): "A" | "B" {
         return navHistory[navPos] ?? "A";
       }
 
       function resetNav() {
-        navHistory = ["A"];
-        navPos = 0;
-        latestReq = 1;
+        clearDemoTimers();
+        navHistory = ["A", "B"];
+        navPos = 1;
+        latestReq = 2;
         rendered = "loading";
-        inFlight = [{ id: 1, route: "A" }];
+        lastDropped = null;
+        inFlight = [
+          { id: 1, route: "A", lanePos: 0.68, tag: "slow" },
+          { id: 2, route: "B", lanePos: 0.34, tag: "fast" },
+        ];
         navNote = safeMode
-          ? 'Safe mode: stale responses with id != latestReq are ignored.'
-          : 'Click "Go to B", then deliver req #1 (/A) to trigger a stale render.';
+          ? "Guard ON: deliver #2 (/B) then #1 (/A) — stale #1 will be dropped at the browser gate."
+          : "Two fetches are in flight for /profile/B. Click #2 (fast) then #1 (slow) to trigger the race.";
       }
 
       function resetTabs() {
+        clearDemoTimers();
         session = "alice";
         tab1User = "alice";
         tab2User = "alice";
         lastWriteOwner = "none";
         lastWriteAs = "none";
+        syncPulsed = false;
         tabsNote = safeMode
-          ? "Safe mode: Tab 2 syncs via the storage event when Tab 1 switches accounts."
-          : "Switch account in Tab 1, then submit the open form in Tab 2.";
+          ? "Guard ON: switching accounts in Tab 1 broadcasts a storage event that syncs Tab 2."
+          : "Switch accounts in Tab 1, then submit the form still open in Tab 2.";
       }
 
       function navigateTo(target: "A" | "B", fromHistory: boolean) {
+        clearDemoTimers();
         if (!fromHistory) {
+          if (target === currentRoute()) return;
           navHistory = [...navHistory.slice(0, navPos + 1), target];
           navPos = navHistory.length - 1;
         }
         latestReq += 1;
         rendered = "loading";
-        inFlight = [...inFlight, { id: latestReq, route: target }];
+        lastDropped = null;
+        inFlight = [
+          ...inFlight.slice(-2),
+          { id: latestReq, route: target, lanePos: 0.56 },
+        ];
         navNote = `Navigated to /profile/${target}. Request #${latestReq} is now in flight.`;
         render();
       }
@@ -603,15 +1029,271 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
       function deliverReq(req: InFlightReq) {
         inFlight = inFlight.filter((item) => item.id !== req.id);
         if (safeMode && req.id !== latestReq) {
-          navNote = `Ignored stale response #${req.id} (/${req.route}) because latestReq is #${latestReq}.`;
+          lastDropped = `#${req.id} (/${req.route})`;
+          navNote = `Dropped stale response #${req.id} (/${req.route}) because latestReq is #${latestReq}.`;
         } else {
+          lastDropped = null;
           rendered = req.route;
           navNote =
             rendered === currentRoute()
-              ? `Delivered response #${req.id} (/${req.route}). View matches URL.`
-              : `Bug! Stale response #${req.id} (/${req.route}) overwrote /profile/${currentRoute()}.`;
+              ? `Delivered #${req.id} (/${req.route}). Viewport matches /profile/${currentRoute()}.`
+              : `Race hit! Stale response #${req.id} (/${req.route}) overwrote /profile/${currentRoute()}.`;
         }
         render();
+      }
+
+      function renderWireSvg() {
+        if (!wireBgG || !wirePacketsG) return;
+        wireBgG.innerHTML = "";
+        wirePacketsG.innerHTML = "";
+
+        const leftX = 94;
+        const rightX = 548;
+
+        // Browser box on left
+        wireBgG.appendChild(
+          svgEl("rect", {
+            x: 6,
+            y: 12,
+            width: 82,
+            height: 98,
+            rx: 8,
+            fill: "var(--bg-elevated)",
+            stroke: safeMode ? "var(--ok-border)" : "var(--border-strong)",
+            "stroke-width": 1.3,
+          })
+        );
+        wireBgG.appendChild(svgEl("text", { x: 47, y: 58, "text-anchor": "middle", class: "frl-svg-label" }, "BROWSER"));
+        wireBgG.appendChild(
+          svgEl(
+            "text",
+            {
+              x: 47,
+              y: 74,
+              "text-anchor": "middle",
+              class: "frl-svg-label",
+              style: safeMode ? "fill: var(--ok-fg);" : "fill: var(--fg-muted);",
+            },
+            safeMode ? `gate #${latestReq}` : "no guard"
+          )
+        );
+
+        // Guard shield line when safeMode is ON
+        if (safeMode) {
+          wireBgG.appendChild(
+            svgEl("line", {
+              x1: leftX,
+              y1: 14,
+              x2: leftX,
+              y2: 108,
+              stroke: "var(--ok-fg)",
+              "stroke-width": 2.2,
+              "stroke-dasharray": "4 3",
+            })
+          );
+        }
+
+        // Server box on right
+        wireBgG.appendChild(
+          svgEl("rect", {
+            x: rightX + 6,
+            y: 12,
+            width: 80,
+            height: 98,
+            rx: 8,
+            fill: "var(--bg-elevated)",
+            stroke: "var(--border-strong)",
+            "stroke-width": 1.3,
+          })
+        );
+        wireBgG.appendChild(
+          svgEl("text", { x: rightX + 46, y: 64, "text-anchor": "middle", class: "frl-svg-label" }, "API")
+        );
+
+        // Direction guide
+        wireBgG.appendChild(
+          svgEl(
+            "text",
+            { x: (leftX + rightX) / 2, y: 16, "text-anchor": "middle", class: "frl-svg-label" },
+            "← response arrives at browser"
+          )
+        );
+
+        if (inFlight.length === 0) {
+          const msg = lastDropped
+            ? `Guard dropped ${lastDropped}. Click Go to A/B or Back to spawn new fetches.`
+            : "Wire is idle. Click Go to A/B, Back, or Play race.";
+          wireBgG.appendChild(
+            svgEl(
+              "text",
+              { x: (leftX + rightX) / 2, y: 66, "text-anchor": "middle", class: "frl-svg-label" },
+              msg
+            )
+          );
+          return;
+        }
+
+        const lanes = inFlight.length === 1 ? [64] : inFlight.length === 2 ? [46, 86] : [36, 66, 96];
+        inFlight.forEach((req, idx) => {
+          const y = lanes[idx] ?? 64;
+          const isStale = req.id !== latestReq;
+          const isA = req.route === "A";
+          const fill = isA ? "var(--req-a-bg)" : "var(--req-b-bg)";
+          const stroke = isA ? "var(--req-a-fg)" : "var(--req-b-fg)";
+
+          // Track wire
+          wireBgG.appendChild(
+            svgEl("line", {
+              x1: leftX + 6,
+              y1: y,
+              x2: rightX,
+              y2: y,
+              stroke: "var(--border-strong)",
+              "stroke-width": 1.2,
+              "stroke-dasharray": "3 3",
+            })
+          );
+
+          // Left arrow tip at browser boundary
+          wireBgG.appendChild(
+            svgEl("path", {
+              d: `M ${leftX + 12} ${y - 4} L ${leftX + 5} ${y} L ${leftX + 12} ${y + 4}`,
+              fill: "none",
+              stroke: safeMode && isStale ? "var(--ok-fg)" : stroke,
+              "stroke-width": 1.5,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+
+          // Packet pill positioned along wire
+          const usable = rightX - leftX - 150;
+          const px = leftX + 78 + req.lanePos * usable;
+          const label = `Deliver #${req.id} (/${req.route})${req.tag ? ` · ${req.tag}` : ""}`;
+          const pillW = Math.max(122, label.length * 6.5 + 18);
+
+          const g = svgEl("g", { class: "frl-packet-g" });
+          g.appendChild(
+            svgEl("rect", {
+              x: px - pillW / 2,
+              y: y - 14,
+              width: pillW,
+              height: 28,
+              rx: 14,
+              class: "frl-packet-pill",
+              fill,
+              stroke,
+              "stroke-width": 1.4,
+            })
+          );
+          g.appendChild(
+            svgEl(
+              "text",
+              {
+                x: px,
+                y: y + 3.5,
+                "text-anchor": "middle",
+                class: "frl-packet-text",
+                fill: stroke,
+              },
+              label
+            )
+          );
+
+          g.addEventListener("click", () => {
+            clearDemoTimers();
+            deliverReq(req);
+          });
+          wirePacketsG.appendChild(g);
+        });
+      }
+
+      function renderTabsBusSvg() {
+        if (!tabsBusG) return;
+        tabsBusG.innerHTML = "";
+
+        const cx = 320;
+        const leftX = 128;
+        const rightX = 512;
+        const midY = 46;
+        const switched = session === "bob";
+        const tab2Stale = tab2User !== session;
+
+        // Wire Tab 1 -> Shared Session
+        tabsBusG.appendChild(
+          svgEl("path", {
+            d: `M ${leftX} 6 L ${leftX} ${midY} L ${cx - 88} ${midY}`,
+            fill: "none",
+            stroke: switched ? "var(--req-b-fg)" : "var(--border-strong)",
+            "stroke-width": switched ? 2 : 1.3,
+          })
+        );
+
+        // Wire Shared Session -> Tab 2
+        const rightWireColor = safeMode
+          ? syncPulsed
+            ? "var(--ok-fg)"
+            : "var(--ok-border)"
+          : tab2Stale
+            ? "var(--err-fg)"
+            : "var(--border-strong)";
+
+        tabsBusG.appendChild(
+          svgEl("path", {
+            d: `M ${cx + 88} ${midY} L ${rightX} ${midY} L ${rightX} 6`,
+            fill: "none",
+            stroke: rightWireColor,
+            "stroke-width": safeMode && syncPulsed ? 2.2 : 1.4,
+            "stroke-dasharray": safeMode ? "none" : "4 4",
+            class: safeMode && syncPulsed ? "frl-bus-pulse" : "",
+            "stroke-dashoffset": "0",
+          })
+        );
+
+        // Center Shared Session Node
+        tabsBusG.appendChild(
+          svgEl("rect", {
+            x: cx - 88,
+            y: midY - 20,
+            width: 176,
+            height: 40,
+            rx: 8,
+            fill: "var(--bg-elevated)",
+            stroke: switched ? "var(--req-b-border)" : "var(--border-strong)",
+            "stroke-width": 1.4,
+          })
+        );
+        tabsBusG.appendChild(
+          svgEl("text", { x: cx, y: midY - 4, "text-anchor": "middle", class: "frl-svg-label" }, "SHARED COOKIE / STORAGE")
+        );
+        tabsBusG.appendChild(
+          svgEl(
+            "text",
+            {
+              x: cx,
+              y: midY + 11,
+              "text-anchor": "middle",
+              class: "frl-packet-text",
+              fill: switched ? "var(--req-b-fg)" : "var(--req-a-fg)",
+            },
+            `session = "${session}"`
+          )
+        );
+
+        // Bus status label on right side
+        tabsBusG.appendChild(
+          svgEl(
+            "text",
+            {
+              x: (cx + 88 + rightX) / 2,
+              y: midY + 18,
+              "text-anchor": "middle",
+              class: "frl-svg-label",
+              style: safeMode ? "fill: var(--ok-fg);" : tab2Stale ? "fill: var(--err-fg);" : "",
+            },
+            safeMode ? "storage event sync" : "no listener"
+          )
+        );
       }
 
       function render() {
@@ -622,75 +1304,128 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
           p.hidden = p.dataset.frlPanel !== activeTab;
         });
 
-        // Render Panel 1
-        const route = currentRoute();
-        const other = route === "A" ? "B" : "A";
-        const navOk = rendered === "loading" || rendered === route;
+        if (safeLabel) {
+          safeLabel.textContent =
+            activeTab === "nav" ? "Guard: latestReq check" : "Guard: storage event sync";
+        }
 
+        // Panel 1 render
+        const route = currentRoute();
+        const navOk = rendered === "loading" || rendered === route;
         if (routeEl) routeEl.textContent = route;
-        if (otherEl) otherEl.textContent = other;
+        if (urlPill) urlPill.dataset.violated = String(!navOk);
         if (latestEl) latestEl.textContent = `latestReq = #${latestReq}`;
         if (backBtn) backBtn.disabled = navPos === 0;
         if (fwdBtn) fwdBtn.disabled = navPos >= navHistory.length - 1;
         if (screenEl) screenEl.dataset.violated = String(!navOk);
-        if (renderedEl) {
-          renderedEl.textContent =
-            rendered === "loading"
-              ? `Loading Profile ${route}...`
-              : `Showing Profile ${rendered}`;
-        }
-        if (inflightEl) {
-          inflightEl.innerHTML = "";
-          if (inFlight.length === 0) {
-            const empty = document.createElement("span");
-            empty.className = "frl-empty";
-            empty.textContent = "No in-flight requests. Click Go to / Back / Forward.";
-            inflightEl.appendChild(empty);
+        if (countEl) countEl.textContent = `${inFlight.length} in flight`;
+
+        if (avatarEl && renderedEl && subEl) {
+          if (rendered === "loading") {
+            avatarEl.textContent = "…";
+            avatarEl.dataset.kind = route;
+            renderedEl.textContent = `Loading Profile ${route}...`;
+            subEl.textContent = "Waiting for response on the wire below";
           } else {
-            inFlight.forEach((req) => {
-              const btn = document.createElement("button");
-              btn.type = "button";
-              btn.className = "frl-req-btn";
-              btn.textContent = `Deliver #${req.id} (/${req.route})`;
-              btn.addEventListener("click", () => deliverReq(req));
-              inflightEl.appendChild(btn);
-            });
+            avatarEl.textContent = rendered;
+            avatarEl.dataset.kind = navOk ? rendered : "err";
+            renderedEl.textContent = `Profile ${rendered}`;
+            subEl.textContent = navOk
+              ? `Matches current URL /profile/${route}`
+              : `Mismatch! URL is /profile/${route}, but screen shows Profile ${rendered}`;
           }
         }
-        if (navInvEl) {
-          navInvEl.dataset.ok = String(navOk);
-          navInvEl.textContent = navOk
-            ? "✓ NoStaleRender holds"
-            : `✗ NoStaleRender VIOLATED (URL /${route} != UI ${rendered})`;
+
+        renderWireSvg();
+        setInvBadge(navInvEl, navOk);
+        if (navInvTxt) {
+          navInvTxt.textContent = navOk
+            ? "NoStaleRender holds"
+            : `NoStaleRender VIOLATED (URL /${route} != UI ${rendered})`;
         }
         if (navNoteEl) navNoteEl.textContent = navNote;
 
-        // Render Panel 2
+        // Panel 2 render
         const tabsOk = lastWriteOwner === lastWriteAs;
         const tab2Stale = tab2User !== session;
 
-        if (sessionEl) sessionEl.textContent = `session = "${session}"`;
         if (tab1UserEl) tab1UserEl.textContent = `tabUser = "${tab1User}"`;
-        if (tab2UserEl) {
-          tab2UserEl.textContent = tab2Stale
-            ? `tabUser = "${tab2User}" (stale!)`
-            : `tabUser = "${tab2User}"`;
+        if (tab1AvatarEl) {
+          tab1AvatarEl.textContent = tab1User === "alice" ? "A" : "B";
+          tab1AvatarEl.className = `frl-avatar ${tab1User === "alice" ? "frl-avatar--alice" : "frl-avatar--bob"}`;
         }
-        if (tab2CardEl) tab2CardEl.dataset.stale = String(tab2Stale);
+        if (tab1NameEl) tab1NameEl.textContent = tab1User === "alice" ? "Signed in as Alice" : "Signed in as Bob";
         if (tab1SwitchBtn) tab1SwitchBtn.disabled = session === "bob";
-        if (tabsInvEl) {
-          tabsInvEl.dataset.ok = String(tabsOk);
-          tabsInvEl.textContent = tabsOk
-            ? "✓ NoCrossAccountWrite holds"
-            : `✗ NoCrossAccountWrite VIOLATED (${lastWriteOwner}'s form saved as ${lastWriteAs})`;
+
+        if (tab2PaneEl) tab2PaneEl.dataset.stale = String(tab2Stale);
+        if (tab2UserEl) {
+          tab2UserEl.textContent = tab2Stale ? `tabUser = "${tab2User}" (stale)` : `tabUser = "${tab2User}"`;
+        }
+        if (tab2AvatarEl) {
+          tab2AvatarEl.textContent = tab2User === "alice" ? "A" : "B";
+          tab2AvatarEl.className = `frl-avatar ${tab2User === "alice" ? "frl-avatar--alice" : "frl-avatar--bob"}`;
+        }
+        if (tab2NameEl) {
+          tab2NameEl.textContent = tab2User === "alice" ? "Alice's payout form" : "Bob's payout form (synced)";
+        }
+        if (tab2SubEl) {
+          tab2SubEl.textContent = tab2Stale
+            ? "Stale! Cookie already switched to Bob"
+            : tab2User === "bob"
+              ? "Reloaded via storage event"
+              : "Opened while Alice was signed in";
+        }
+
+        renderTabsBusSvg();
+        setInvBadge(tabsInvEl, tabsOk);
+        if (tabsInvTxt) {
+          tabsInvTxt.textContent = tabsOk
+            ? "NoCrossAccountWrite holds"
+            : `NoCrossAccountWrite VIOLATED (${lastWriteOwner}'s form saved as ${lastWriteAs})`;
         }
         if (tabsNoteEl) tabsNoteEl.textContent = tabsNote;
       }
 
+      // One-click Play Race Demo
+      function playDemo() {
+        clearDemoTimers();
+        if (activeTab === "nav") {
+          resetNav();
+          render();
+          demoTimers.push(
+            window.setTimeout(() => {
+              const reqB = inFlight.find((r) => r.id === 2);
+              if (reqB) deliverReq(reqB);
+            }, 520)
+          );
+          demoTimers.push(
+            window.setTimeout(() => {
+              const reqA = inFlight.find((r) => r.id === 1);
+              if (reqA) deliverReq(reqA);
+            }, 1280)
+          );
+        } else {
+          resetTabs();
+          render();
+          demoTimers.push(
+            window.setTimeout(() => {
+              tab1SwitchBtn?.click();
+            }, 480)
+          );
+          demoTimers.push(
+            window.setTimeout(() => {
+              tab2SubmitBtn?.click();
+            }, 1300)
+          );
+        }
+      }
+
+      // Bindings
       tabBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const t = btn.dataset.frlTab;
           if (t === "nav" || t === "tabs") {
+            clearDemoTimers();
             activeTab = t;
             render();
           }
@@ -704,9 +1439,19 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
         render();
       });
 
-      goBtn?.addEventListener("click", () => {
-        const nextRoute = currentRoute() === "A" ? "B" : "A";
-        navigateTo(nextRoute, false);
+      demoBtn?.addEventListener("click", playDemo);
+
+      resetBtn?.addEventListener("click", () => {
+        if (activeTab === "nav") resetNav();
+        else resetTabs();
+        render();
+      });
+
+      gotoBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.navGoto as "A" | "B" | undefined;
+          if (target === "A" || target === "B") navigateTo(target, false);
+        });
       });
 
       backBtn?.addEventListener("click", () => {
@@ -723,19 +1468,15 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
         }
       });
 
-      navResetBtn?.addEventListener("click", () => {
-        resetNav();
-        render();
-      });
-
       tab1SwitchBtn?.addEventListener("click", () => {
         session = "bob";
         tab1User = "bob";
         if (safeMode) {
           tab2User = "bob";
-          tabsNote = 'Tab 1 switched to "bob". storage event synced Tab 2 to "bob".';
+          syncPulsed = true;
+          tabsNote = 'Tab 1 switched to "bob". The storage event synced Tab 2 immediately.';
         } else {
-          tabsNote = 'Tab 1 switched to "bob". Tab 2 missed the change and still holds "alice".';
+          tabsNote = 'Tab 1 switched to "bob". Tab 2 has no listener and still holds Alice\'s form.';
         }
         render();
       });
@@ -748,14 +1489,9 @@ const { title = "Interactive frontend race lab: Back/Forward & Two Tabs" } = Ast
           lastWriteAs = session;
           tabsNote =
             lastWriteOwner === lastWriteAs
-              ? `Saved ${lastWriteOwner}'s form under ${lastWriteAs}'s session.`
-              : `Bug! Tab 2 sent Alice's form with Bob's session cookie.`;
+              ? `Saved ${lastWriteOwner}'s form under ${lastWriteAs}'s active session.`
+              : `Bug! Tab 2 submitted Alice's form with Bob's session cookie.`;
         }
-        render();
-      });
-
-      tabsResetBtn?.addEventListener("click", () => {
-        resetTabs();
         render();
       });
 
