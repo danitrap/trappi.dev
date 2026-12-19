@@ -33,16 +33,21 @@ const {
 const serializedScenarios = JSON.stringify(scenarios);
 ---
 
-<figure class="trs-card" data-type-stepper>
+<figure class="trs-figure" data-type-stepper>
   <script type="application/json" data-trs-data set:html={serializedScenarios} />
 
-  <header class="trs-header">
-    <div class="trs-eyebrow">{title}</div>
-    <div class="trs-scenarios" role="group" aria-label="Choose a type expression">
+  <header class="trs-head">
+    <div class="trs-title">{title}</div>
+    <div
+      class="trs-segmented"
+      role="group"
+      aria-label="Choose a type expression"
+      style={`--trs-cols: ${Math.max(1, scenarios.length)}`}
+    >
       {scenarios.map((sc, idx) => (
         <button
           type="button"
-          class="trs-pill"
+          class="trs-seg-btn"
           data-trs-scenario={sc.id}
           aria-pressed={idx === 0 ? "true" : "false"}
         >
@@ -52,371 +57,342 @@ const serializedScenarios = JSON.stringify(scenarios);
     </div>
   </header>
 
-  <div class="trs-expr" aria-live="polite">
-    <span class="trs-expr-tag" data-trs-frame-label></span>
-    <code class="trs-expr-code" data-trs-call></code>
-  </div>
+  <div class="trs-stage-wrap">
+    <svg
+      class="trs-svg"
+      viewBox="0 0 640 170"
+      role="img"
+      aria-label="Visual trace of tuple head/tail peeling and counter tuple accumulation"
+      data-trs-svg
+    >
+      <g data-trs-scene></g>
+    </svg>
 
-  <div class="trs-grid" aria-live="polite">
-    <div class="trs-panel">
-      <div class="trs-panel-title">Pattern match: <code>[infer Head, ...infer Tail]</code></div>
-      <div class="trs-tuple" data-trs-tuple></div>
+    <div class="trs-playback">
+      <button type="button" class="trs-play-btn" data-trs-play aria-label="Play recursion">
+        <svg class="trs-ico trs-ico--play" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" fill="currentColor" />
+        </svg>
+        <svg class="trs-ico trs-ico--pause" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <rect x="4" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+          <rect x="9" y="3.2" width="3" height="9.6" rx="0.7" fill="currentColor" />
+        </svg>
+        <svg class="trs-ico trs-ico--replay" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" data-hidden="true">
+          <path
+            d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11M3.2 4.2v3.3h3.3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span data-trs-play-label>Play</span>
+      </button>
+
+      <input
+        type="range"
+        class="trs-range"
+        min="0"
+        max="1"
+        step="1"
+        value="0"
+        aria-label="Scrub recursion frame"
+        data-trs-range
+      />
+
+      <span class="trs-step-counter" data-trs-step-counter>1/2</span>
     </div>
+  </div>
 
-    <div class="trs-panel">
-      <div class="trs-panel-title">
-        <span data-trs-acc-label>Counter</span>
-        <span class="trs-acc-meta" data-trs-acc-meta></span>
-      </div>
-      <div class="trs-tuple" data-trs-acc></div>
+  <footer class="trs-footer" aria-live="polite">
+    <div class="trs-call-row">
+      <span class="trs-call-tag" data-trs-frame-label>Call 1</span>
+      <code class="trs-call-code" data-trs-call></code>
     </div>
-  </div>
-
-  <div class="trs-branch" data-trs-branch-box aria-live="polite">
-    <span class="trs-branch-badge" data-trs-branch-badge></span>
-    <code class="trs-branch-text" data-trs-branch-text></code>
-  </div>
-
-  <footer class="trs-footer">
     <p class="trs-note" data-trs-note></p>
-    <div class="trs-controls">
-      <span class="trs-counter tabular" data-trs-step-counter></span>
-      <div class="trs-nav">
-        <button type="button" class="trs-nav-btn" data-trs-prev aria-label="Previous recursion step">
-          ← Prev
-        </button>
-        <button type="button" class="trs-nav-btn" data-trs-next aria-label="Next recursion step">
-          Next →
-        </button>
-      </div>
-    </div>
   </footer>
 </figure>
 
 <style>
-  .trs-card {
-    --ok-fg: #20633b;
-    --ok-bg: rgba(32, 99, 59, 0.1);
-    --ok-border: rgba(32, 99, 59, 0.3);
-    --err-fg: #9f2d20;
-    --err-bg: rgba(159, 45, 32, 0.1);
-    --err-border: rgba(159, 45, 32, 0.3);
-    --req-fg: #2f527a;
-    --req-bg: rgba(47, 82, 122, 0.1);
-    --req-border: rgba(47, 82, 122, 0.28);
+  .trs-figure {
+    --ok-fg: #1d6038;
+    --ok-bg: rgba(29, 96, 56, 0.1);
+    --ok-border: rgba(29, 96, 56, 0.3);
+    --err-fg: #a12a1d;
+    --err-bg: rgba(161, 42, 29, 0.11);
+    --err-border: rgba(161, 42, 29, 0.34);
+    --req-fg: #2c5282;
+    --req-bg: rgba(44, 82, 130, 0.11);
+    --req-border: rgba(44, 82, 130, 0.32);
 
     margin: 1.75rem 0;
-    padding: 1.15rem 1.2rem;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     font-family: var(--font-sans);
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.45;
+    overflow: hidden;
   }
 
-  :global(:root[data-theme="dark"]) .trs-card {
-    --ok-fg: #6bd194;
-    --ok-bg: rgba(107, 209, 148, 0.12);
-    --ok-border: rgba(107, 209, 148, 0.32);
-    --err-fg: #f08377;
-    --err-bg: rgba(240, 131, 119, 0.13);
-    --err-border: rgba(240, 131, 119, 0.32);
-    --req-fg: #8cb7e8;
-    --req-bg: rgba(140, 183, 232, 0.12);
-    --req-border: rgba(140, 183, 232, 0.3);
+  :global(:root[data-theme="dark"]) .trs-figure {
+    --ok-fg: #6fd397;
+    --ok-bg: rgba(111, 211, 151, 0.13);
+    --ok-border: rgba(111, 211, 151, 0.34);
+    --err-fg: #f28477;
+    --err-bg: rgba(242, 132, 119, 0.14);
+    --err-border: rgba(242, 132, 119, 0.36);
+    --req-fg: #8ab8ec;
+    --req-bg: rgba(138, 184, 236, 0.14);
+    --req-border: rgba(138, 184, 236, 0.34);
   }
 
   @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .trs-card {
-      --ok-fg: #6bd194;
-      --ok-bg: rgba(107, 209, 148, 0.12);
-      --ok-border: rgba(107, 209, 148, 0.32);
-      --err-fg: #f08377;
-      --err-bg: rgba(240, 131, 119, 0.13);
-      --err-border: rgba(240, 131, 119, 0.32);
-      --req-fg: #8cb7e8;
-      --req-bg: rgba(140, 183, 232, 0.12);
-      --req-border: rgba(140, 183, 232, 0.3);
+    :global(:root:not([data-theme="light"])) .trs-figure {
+      --ok-fg: #6fd397;
+      --ok-bg: rgba(111, 211, 151, 0.13);
+      --ok-border: rgba(111, 211, 151, 0.34);
+      --err-fg: #f28477;
+      --err-bg: rgba(242, 132, 119, 0.14);
+      --err-border: rgba(242, 132, 119, 0.36);
+      --req-fg: #8ab8ec;
+      --req-bg: rgba(138, 184, 236, 0.14);
+      --req-border: rgba(138, 184, 236, 0.34);
     }
   }
 
-  .trs-card code {
+  .trs-figure code {
     font-family: var(--font-mono);
-    font-size: 0.82em;
+    font-size: 0.84em;
     background: transparent;
     border: none;
     padding: 0;
     color: inherit;
   }
 
-  .trs-header {
+  .trs-head {
+    padding: 0.9rem 1.1rem 0.85rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .trs-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    letter-spacing: 0.02em;
-    color: var(--fg-muted);
-    text-transform: uppercase;
-  }
-
-  .trs-scenarios {
-    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem 1rem;
     flex-wrap: wrap;
-    gap: 0.45rem;
   }
 
-  .trs-pill {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.32rem 0.62rem;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
+  .trs-title {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
     font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+
+  .trs-segmented {
+    display: grid;
+    grid-template-columns: repeat(var(--trs-cols, 2), minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 8px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .trs-seg-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    font-weight: 550;
+    padding: 0.28rem 0.58rem;
+    min-height: 30px;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out),
+    transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
       color 140ms var(--ease-out);
   }
 
-  .trs-pill:hover {
+  .trs-seg-btn:hover {
     color: var(--fg);
-    border-color: var(--border-strong);
   }
 
-  .trs-pill[aria-pressed="true"] {
+  .trs-seg-btn[aria-pressed="true"] {
     background-color: var(--accent-soft);
     border-color: var(--accent);
     color: var(--fg);
   }
 
-  .trs-expr {
-    background-color: var(--bg-code);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.55rem 0.75rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 0.65rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .trs-expr-tag {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--accent);
-    text-transform: uppercase;
-  }
-
-  .trs-expr-code {
-    font-size: 0.8rem;
-    color: var(--fg);
-    overflow-wrap: anywhere;
-  }
-
-  .trs-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .trs-panel {
+  .trs-stage-wrap {
     background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.65rem 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0.9rem 0.7rem;
   }
 
-  .trs-panel-title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--fg-muted);
+  .trs-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    overflow: visible;
   }
 
-  .trs-acc-meta {
+  .trs-figure :global(.trs-row-label) {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--fg);
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--fg-muted);
   }
 
-  .trs-tuple {
+  .trs-figure :global(.trs-chip-rect) {
+    rx: 6;
+    ry: 6;
+    stroke-width: 1.35;
+  }
+
+  .trs-figure :global(.trs-chip-txt) {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .trs-figure :global(.trs-chip-role) {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .trs-figure :global(.trs-branch-txt) {
+    font-family: var(--font-mono);
+    font-size: 9.8px;
+    font-weight: 600;
+  }
+
+  .trs-playback {
+    margin-top: 0.55rem;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 1.85rem;
+    gap: 0.65rem;
   }
 
-  .trs-card :global(.trs-token) {
+  .trs-play-btn {
+    appearance: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0.18rem 0.48rem;
-    border-radius: var(--radius-sm);
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    border: 1px solid var(--border);
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    min-height: 30px;
+    min-width: 4.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
     background-color: var(--bg-elevated);
-    color: var(--fg-secondary);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.77rem;
+    font-weight: 550;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
 
-  .trs-card :global(.trs-token--head) {
+  .trs-play-btn:hover {
     border-color: var(--accent);
     background-color: var(--accent-soft);
-    color: var(--fg);
-    font-weight: 600;
   }
 
-  .trs-card :global(.trs-token--acc) {
-    border-color: var(--req-border);
-    background-color: var(--req-bg);
-    color: var(--req-fg);
-    font-weight: 600;
+  .trs-ico[data-hidden="true"] {
+    display: none;
   }
 
-  .trs-card :global(.trs-token--empty) {
-    border-style: dashed;
-    color: var(--fg-muted);
-    background-color: transparent;
+  .trs-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+    margin: 0;
   }
 
-  .trs-card :global(.trs-token-role) {
-    font-family: var(--font-sans);
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--fg-muted);
-  }
-
-  .trs-branch {
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.55rem 0.75rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem 0.65rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .trs-branch[data-status="match"] {
-    border-color: var(--ok-border);
-    background-color: var(--ok-bg);
-  }
-
-  .trs-branch[data-status="miss"] {
-    border-color: var(--err-border);
-    background-color: var(--err-bg);
-  }
-
-  .trs-branch-badge {
+  .trs-step-counter {
     font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    padding: 0.1rem 0.4rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background-color: var(--bg-elevated);
+    font-size: 0.74rem;
+    font-weight: 600;
     color: var(--fg-secondary);
-  }
-
-  .trs-branch[data-status="match"] .trs-branch-badge {
-    color: var(--ok-fg);
-    border-color: var(--ok-border);
-    background-color: var(--bg);
-  }
-
-  .trs-branch[data-status="miss"] .trs-branch-badge {
-    color: var(--err-fg);
-    border-color: var(--err-border);
-    background-color: var(--bg);
-  }
-
-  .trs-branch-text {
-    font-size: 0.8rem;
-    color: var(--fg);
-    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 2.2rem;
+    text-align: right;
   }
 
   .trs-footer {
+    padding: 0.75rem 1.1rem 0.85rem;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.85rem;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .trs-call-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
     flex-wrap: wrap;
+  }
+
+  .trs-call-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .trs-call-code {
+    font-size: 0.78rem;
+    color: var(--fg);
+    overflow-wrap: anywhere;
   }
 
   .trs-note {
     margin: 0;
     font-size: 0.84rem;
     color: var(--fg-secondary);
-    flex: 1 1 18rem;
-  }
-
-  .trs-controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    flex-shrink: 0;
-  }
-
-  .trs-counter {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--fg-muted);
-  }
-
-  .trs-nav {
-    display: inline-flex;
-    gap: 0.4rem;
-  }
-
-  .trs-nav-btn {
-    appearance: none;
-    background-color: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.3rem 0.62rem;
-    font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
-  }
-
-  .trs-nav-btn:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    background-color: var(--bg-code);
-  }
-
-  .trs-nav-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
   }
 
   @media (max-width: 600px) {
-    .trs-grid {
-      grid-template-columns: 1fr;
+    .trs-head {
+      padding: 0.8rem 0.85rem 0.75rem;
+    }
+
+    .trs-segmented {
+      width: 100%;
+    }
+
+    .trs-seg-btn {
+      font-size: 0.69rem;
+      padding: 0.28rem 0.35rem;
+    }
+
+    .trs-stage-wrap {
+      padding: 0.6rem 0.65rem 0.65rem;
+    }
+
+    .trs-footer {
+      padding-inline: 0.85rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trs-seg-btn,
+    .trs-play-btn {
+      transition: none;
     }
   }
 </style>
@@ -444,10 +420,23 @@ const serializedScenarios = JSON.stringify(scenarios);
   }
 
   const STATUS_LABELS: Record<FrameData["branchStatus"], string> = {
-    recurse: "recurse",
-    match: "found",
-    miss: "base case",
+    recurse: "RECURSE",
+    match: "FOUND",
+    miss: "BASE CASE",
   };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number> = {},
+  ): SVGElementTagNameMap[K] {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
 
   function initTypeSteppers() {
     document.querySelectorAll<HTMLElement>("[data-type-stepper]").forEach((root) => {
@@ -467,21 +456,40 @@ const serializedScenarios = JSON.stringify(scenarios);
 
       let scenarioIdx = 0;
       let frameIdx = 0;
+      let timer: number | null = null;
 
       const scenarioBtns = root.querySelectorAll<HTMLButtonElement>("[data-trs-scenario]");
+      const sceneG = root.querySelector<SVGGElement>("[data-trs-scene]");
+      const playBtn = root.querySelector<HTMLButtonElement>("[data-trs-play]");
+      const playLabel = root.querySelector<HTMLElement>("[data-trs-play-label]");
+      const icoPlay = root.querySelector<SVGElement>(".trs-ico--play");
+      const icoPause = root.querySelector<SVGElement>(".trs-ico--pause");
+      const icoReplay = root.querySelector<SVGElement>(".trs-ico--replay");
+      const range = root.querySelector<HTMLInputElement>("[data-trs-range]");
+      const stepCounterEl = root.querySelector<HTMLElement>("[data-trs-step-counter]");
       const frameLabelEl = root.querySelector<HTMLElement>("[data-trs-frame-label]");
       const callEl = root.querySelector<HTMLElement>("[data-trs-call]");
-      const tupleEl = root.querySelector<HTMLElement>("[data-trs-tuple]");
-      const accLabelEl = root.querySelector<HTMLElement>("[data-trs-acc-label]");
-      const accMetaEl = root.querySelector<HTMLElement>("[data-trs-acc-meta]");
-      const accEl = root.querySelector<HTMLElement>("[data-trs-acc]");
-      const branchBox = root.querySelector<HTMLElement>("[data-trs-branch-box]");
-      const branchBadge = root.querySelector<HTMLElement>("[data-trs-branch-badge]");
-      const branchText = root.querySelector<HTMLElement>("[data-trs-branch-text]");
       const noteEl = root.querySelector<HTMLElement>("[data-trs-note]");
-      const stepCounterEl = root.querySelector<HTMLElement>("[data-trs-step-counter]");
-      const prevBtn = root.querySelector<HTMLButtonElement>("[data-trs-prev]");
-      const nextBtn = root.querySelector<HTMLButtonElement>("[data-trs-next]");
+
+      function stopPlayback() {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+        updatePlayButton();
+      }
+
+      function updatePlayButton() {
+        const sc = scenarios[scenarioIdx];
+        const isPlaying = timer !== null;
+        const isEnd = sc ? frameIdx >= sc.frames.length - 1 : true;
+        if (icoPlay) icoPlay.dataset.hidden = String(isPlaying || isEnd);
+        if (icoPause) icoPause.dataset.hidden = String(!isPlaying);
+        if (icoReplay) icoReplay.dataset.hidden = String(isPlaying || !isEnd);
+        if (playLabel) {
+          playLabel.textContent = isPlaying ? "Pause" : isEnd ? "Replay" : "Play";
+        }
+      }
 
       function render() {
         const sc = scenarios[scenarioIdx];
@@ -493,71 +501,285 @@ const serializedScenarios = JSON.stringify(scenarios);
           btn.setAttribute("aria-pressed", String(btn.dataset.trsScenario === sc.id));
         });
 
-        if (frameLabelEl) frameLabelEl.textContent = frame.label;
-        if (callEl) callEl.textContent = frame.call;
+        if (range) {
+          range.max = String(Math.max(0, sc.frames.length - 1));
+          range.value = String(frameIdx);
+        }
+        if (stepCounterEl) {
+          stepCounterEl.textContent = `${frameIdx + 1}/${sc.frames.length}`;
+        }
+        updatePlayButton();
 
-        if (tupleEl) {
-          tupleEl.innerHTML = "";
+        if (sceneG) {
+          sceneG.innerHTML = "";
+
+          // Row 1: Tuple pattern match [infer Head, ...infer Tail]
+          const row1Label = svgEl("text", { x: 10, y: 34, class: "trs-row-label" });
+          row1Label.textContent = "Tuple";
+          sceneG.appendChild(row1Label);
+
+          // Show already-peeled items faded on the left based on frame 0
+          const initialItems: string[] = [];
+          const f0 = sc.frames[0];
+          if (f0) {
+            if (f0.head !== null) initialItems.push(f0.head);
+            initialItems.push(...f0.tail);
+          }
+
+          const remainingCount = (frame.head !== null ? 1 : 0) + frame.tail.length;
+          const peeledCount = Math.max(0, initialItems.length - remainingCount);
+
+          let x = 86;
+          const chipW = 92;
+          const chipGap = 12;
+
+          // Peeled items (dimmed)
+          for (let i = 0; i < peeledCount; i++) {
+            const rect = svgEl("rect", {
+              x,
+              y: 12,
+              width: chipW,
+              height: 36,
+              class: "trs-chip-rect",
+              fill: "transparent",
+              stroke: "var(--border)",
+              "stroke-dasharray": "3 3",
+              opacity: 0.45,
+            });
+            const txt = svgEl("text", {
+              x: x + chipW / 2,
+              y: 34,
+              "text-anchor": "middle",
+              class: "trs-chip-txt",
+              fill: "var(--fg-muted)",
+              opacity: 0.45,
+            });
+            txt.textContent = initialItems[i] ?? "";
+            sceneG.append(rect, txt);
+            x += chipW + chipGap;
+          }
+
           if (frame.head === null && frame.tail.length === 0) {
-            const empty = document.createElement("span");
-            empty.className = "trs-token trs-token--empty";
-            empty.textContent = "[] (empty tuple)";
-            tupleEl.appendChild(empty);
+            const rect = svgEl("rect", {
+              x,
+              y: 12,
+              width: 112,
+              height: 36,
+              class: "trs-chip-rect",
+              fill: "var(--err-bg)",
+              stroke: "var(--err-border)",
+              "stroke-dasharray": "4 3",
+            });
+            const txt = svgEl("text", {
+              x: x + 56,
+              y: 34,
+              "text-anchor": "middle",
+              class: "trs-chip-txt",
+              fill: "var(--err-fg)",
+            });
+            txt.textContent = "[] empty";
+            sceneG.append(rect, txt);
           } else {
             if (frame.head !== null) {
-              const headTok = document.createElement("span");
-              headTok.className = "trs-token trs-token--head";
-              const role = document.createElement("span");
-              role.className = "trs-token-role";
-              role.textContent = "Head";
-              headTok.append(role, document.createTextNode(frame.head));
-              tupleEl.appendChild(headTok);
+              const isMatch = frame.branchStatus === "match";
+              const rect = svgEl("rect", {
+                x,
+                y: 12,
+                width: chipW,
+                height: 36,
+                class: "trs-chip-rect",
+                fill: isMatch ? "var(--ok-bg)" : "var(--accent-soft)",
+                stroke: isMatch ? "var(--ok-border)" : "var(--accent)",
+                "stroke-width": 1.8,
+              });
+              const role = svgEl("text", {
+                x: x + chipW / 2,
+                y: 23,
+                "text-anchor": "middle",
+                class: "trs-chip-role",
+                fill: isMatch ? "var(--ok-fg)" : "var(--accent)",
+              });
+              role.textContent = "HEAD";
+              const txt = svgEl("text", {
+                x: x + chipW / 2,
+                y: 40,
+                "text-anchor": "middle",
+                class: "trs-chip-txt",
+                fill: "var(--fg)",
+              });
+              txt.textContent = frame.head;
+              sceneG.append(rect, role, txt);
+              x += chipW + chipGap;
             }
+
             frame.tail.forEach((item, idx) => {
-              const tok = document.createElement("span");
-              tok.className = "trs-token";
+              const rect = svgEl("rect", {
+                x,
+                y: 12,
+                width: chipW,
+                height: 36,
+                class: "trs-chip-rect",
+                fill: "var(--bg-elevated)",
+                stroke: "var(--border-strong)",
+              });
+              sceneG.appendChild(rect);
               if (idx === 0) {
-                const role = document.createElement("span");
-                role.className = "trs-token-role";
-                role.textContent = "Tail";
-                tok.append(role, document.createTextNode(item));
-              } else {
-                tok.textContent = item;
+                const role = svgEl("text", {
+                  x: x + chipW / 2,
+                  y: 23,
+                  "text-anchor": "middle",
+                  class: "trs-chip-role",
+                  fill: "var(--fg-muted)",
+                });
+                role.textContent = "TAIL";
+                sceneG.appendChild(role);
               }
-              tupleEl.appendChild(tok);
+              const txt = svgEl("text", {
+                x: x + chipW / 2,
+                y: idx === 0 ? 40 : 34,
+                "text-anchor": "middle",
+                class: "trs-chip-txt",
+                fill: "var(--fg-secondary)",
+              });
+              txt.textContent = item;
+              sceneG.appendChild(txt);
+              x += chipW + chipGap;
             });
           }
-        }
 
-        if (accLabelEl) accLabelEl.textContent = frame.accumulatorLabel;
-        if (accMetaEl) accMetaEl.textContent = frame.accumulatorMeta;
+          // Row 2: Branch decision bar
+          const bColor =
+            frame.branchStatus === "match"
+              ? "var(--ok-fg)"
+              : frame.branchStatus === "miss"
+                ? "var(--err-fg)"
+                : "var(--fg-secondary)";
+          const bFill =
+            frame.branchStatus === "match"
+              ? "var(--ok-bg)"
+              : frame.branchStatus === "miss"
+                ? "var(--err-bg)"
+                : "var(--bg-elevated)";
+          const bStroke =
+            frame.branchStatus === "match"
+              ? "var(--ok-border)"
+              : frame.branchStatus === "miss"
+                ? "var(--err-border)"
+                : "var(--border-strong)";
 
-        if (accEl) {
-          accEl.innerHTML = "";
+          const branchRect = svgEl("rect", {
+            x: 86,
+            y: 66,
+            width: 540,
+            height: 32,
+            rx: 6,
+            fill: bFill,
+            stroke: bStroke,
+            "stroke-width": 1.3,
+          });
+          const badgeRect = svgEl("rect", {
+            x: 94,
+            y: 72,
+            width: 74,
+            height: 20,
+            rx: 4,
+            fill: "var(--bg)",
+            stroke: bStroke,
+            "stroke-width": 1,
+          });
+          const badgeTxt = svgEl("text", {
+            x: 131,
+            y: 85.5,
+            "text-anchor": "middle",
+            class: "trs-chip-role",
+            fill: bColor,
+          });
+          badgeTxt.textContent = STATUS_LABELS[frame.branchStatus];
+
+          const branchTxt = svgEl("text", {
+            x: 180,
+            y: 86,
+            class: "trs-branch-txt",
+            fill: "var(--fg)",
+          });
+          branchTxt.textContent = frame.branchText;
+          sceneG.append(branchRect, badgeRect, badgeTxt, branchTxt);
+
+          // Row 3: Counter tuple accumulator
+          const row3Label = svgEl("text", { x: 10, y: 141, class: "trs-row-label" });
+          row3Label.textContent = "Counter";
+          sceneG.appendChild(row3Label);
+
+          let cx = 86;
           if (frame.accumulatorItems.length === 0) {
-            const empty = document.createElement("span");
-            empty.className = "trs-token trs-token--empty";
-            empty.textContent = "[]";
-            accEl.appendChild(empty);
+            const emptyRect = svgEl("rect", {
+              x: cx,
+              y: 120,
+              width: 56,
+              height: 34,
+              class: "trs-chip-rect",
+              fill: "transparent",
+              stroke: "var(--border-strong)",
+              "stroke-dasharray": "3 3",
+            });
+            const emptyTxt = svgEl("text", {
+              x: cx + 28,
+              y: 141,
+              "text-anchor": "middle",
+              class: "trs-chip-txt",
+              fill: "var(--fg-muted)",
+            });
+            emptyTxt.textContent = "[]";
+            sceneG.append(emptyRect, emptyTxt);
           } else {
             frame.accumulatorItems.forEach((item) => {
-              const tok = document.createElement("span");
-              tok.className = "trs-token trs-token--acc";
-              tok.textContent = item;
-              accEl.appendChild(tok);
+              const rect = svgEl("rect", {
+                x: cx,
+                y: 120,
+                width: 44,
+                height: 34,
+                class: "trs-chip-rect",
+                fill: "var(--req-bg)",
+                stroke: "var(--req-border)",
+              });
+              const txt = svgEl("text", {
+                x: cx + 22,
+                y: 141,
+                "text-anchor": "middle",
+                class: "trs-chip-txt",
+                fill: "var(--req-fg)",
+              });
+              txt.textContent = item;
+              sceneG.append(rect, txt);
+              cx += 52;
             });
           }
+
+          // Length readout pill on the right of Row 3
+          const metaPill = svgEl("rect", {
+            x: 454,
+            y: 122,
+            width: 172,
+            height: 30,
+            rx: 6,
+            fill: "var(--bg-elevated)",
+            stroke: "var(--border)",
+            "stroke-width": 1.2,
+          });
+          const metaTxt = svgEl("text", {
+            x: 540,
+            y: 141,
+            "text-anchor": "middle",
+            class: "trs-branch-txt",
+            fill: "var(--req-fg)",
+          });
+          metaTxt.textContent = frame.accumulatorMeta;
+          sceneG.append(metaPill, metaTxt);
         }
 
-        if (branchBox) branchBox.dataset.status = frame.branchStatus;
-        if (branchBadge) branchBadge.textContent = STATUS_LABELS[frame.branchStatus];
-        if (branchText) branchText.textContent = frame.branchText;
+        if (frameLabelEl) frameLabelEl.textContent = frame.label;
+        if (callEl) callEl.textContent = frame.call;
         if (noteEl) noteEl.textContent = frame.note;
-        if (stepCounterEl) {
-          stepCounterEl.textContent = `Step ${frameIdx + 1} / ${sc.frames.length}`;
-        }
-        if (prevBtn) prevBtn.disabled = frameIdx === 0;
-        if (nextBtn) nextBtn.disabled = frameIdx === sc.frames.length - 1;
       }
 
       scenarioBtns.forEach((btn) => {
@@ -565,6 +787,7 @@ const serializedScenarios = JSON.stringify(scenarios);
           const id = btn.dataset.trsScenario;
           const idx = scenarios.findIndex((s) => s.id === id);
           if (idx >= 0) {
+            stopPlayback();
             scenarioIdx = idx;
             frameIdx = 0;
             render();
@@ -572,19 +795,32 @@ const serializedScenarios = JSON.stringify(scenarios);
         });
       });
 
-      prevBtn?.addEventListener("click", () => {
-        if (frameIdx > 0) {
-          frameIdx -= 1;
-          render();
-        }
+      range?.addEventListener("input", () => {
+        stopPlayback();
+        frameIdx = Number(range.value);
+        render();
       });
 
-      nextBtn?.addEventListener("click", () => {
+      playBtn?.addEventListener("click", () => {
         const sc = scenarios[scenarioIdx];
-        if (sc && frameIdx < sc.frames.length - 1) {
-          frameIdx += 1;
+        if (!sc) return;
+        if (timer !== null) {
+          stopPlayback();
+          return;
+        }
+        if (frameIdx >= sc.frames.length - 1) {
+          frameIdx = 0;
           render();
         }
+        timer = window.setInterval(() => {
+          if (frameIdx < sc.frames.length - 1) {
+            frameIdx += 1;
+            render();
+          } else {
+            stopPlayback();
+          }
+        }, 1050);
+        updatePlayButton();
       });
 
       render();
