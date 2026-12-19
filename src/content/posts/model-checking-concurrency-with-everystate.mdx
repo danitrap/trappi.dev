@@ -1,6 +1,6 @@
 ---
 title: "Model Checking Concurrency Bugs Before Writing Code with TLA+ and everystate"
-excerpt: "Use TLA+ and everystate to catch race conditions, prove safety and liveness, and run formal checks locally without a JVM."
+excerpt: "Use TLA+ and everystate to catch backend and frontend race conditions, prove safety and liveness, and run formal checks locally without a JVM."
 date: 2026-12-19
 tags:
   - formal-verification
@@ -10,6 +10,9 @@ tags:
 lang: en
 draft: false
 ---
+
+import FrontendRaceLab from "@components/FrontendRaceLab.astro";
+import TlaWalletTrace from "@components/TlaWalletTrace.astro";
 
 Concurrency bugs often pass unit tests and code review. Two requests arrive in the right order during testing, and the build stays green. In production, the steps interleave and corrupt state.
 
@@ -223,6 +226,10 @@ EventuallyDone == \A w \in Workers : <>(pc[w] \in {"committed", "rejected"})
 
 Notice the new temporal property `EventuallyDone`. Safety invariants prove that nothing bad happens (`balance >= 0`). Liveness properties prove that something good eventually happens (every worker reaches `"committed"` or `"rejected"`).
 
+Step through both models below to compare the five-state overdraft against the versioned retry:
+
+<TlaWalletTrace />
+
 ## Step 3: Check Liveness and Fairness
 
 First, test `WalletCAS.tla` with `SpecNoFairness` in `WalletCASNoFair.cfg`:
@@ -292,6 +299,101 @@ Model checking completed. No error has been found.
 19 states generated, 14 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 5.
 ```
+
+## Frontend Concurrency Bugs: Back/Forward and Two Tabs
+
+Concurrency bugs do not happen only in backend databases. A browser is also a concurrent system. Users click Back and Forward while network requests stay in flight. They also keep two tabs open on the same application at the same time.
+
+Try both bugs interactively below, then toggle the fix to see how the invariant holds:
+
+<FrontendRaceLab />
+
+### Race 1: Browser Back/Forward with Out-of-Order Fetches
+
+Suppose a single-page app loads `/profile/A` and starts a `fetch`. Before the response arrives, the user navigates to `/profile/B` (or clicks Back and Forward quickly).
+
+If the slow response for `"A"` finishes last, the UI shows Profile A while the address bar shows `/profile/B`. Here is the minimal TLA+ model (`BrowserNavNaive.tla`):
+
+```tla
+---- MODULE BrowserNavNaive ----
+EXTENDS Integers, FiniteSets
+
+CONSTANTS Routes, MaxNavs
+VARIABLES route, rendered, inFlight, navCount
+
+vars == <<route, rendered, inFlight, navCount>>
+
+Init ==
+    /\ route = "A"
+    /\ rendered = "loading"
+    /\ inFlight = {"A"}
+    /\ navCount = 0
+
+Navigate(r) ==
+    /\ r /= route
+    /\ navCount < MaxNavs
+    /\ route' = r
+    /\ rendered' = "loading"
+    /\ inFlight' = inFlight \cup {r}
+    /\ navCount' = navCount + 1
+
+Receive(r) ==
+    /\ r \in inFlight
+    /\ rendered' = r
+    /\ inFlight' = inFlight \ {r}
+    /\ UNCHANGED <<route, navCount>>
+
+Next == \E r \in Routes : Navigate(r) \/ Receive(r)
+Spec == Init /\ [][Next]_vars
+
+NoStaleRender == rendered \in {"loading", route}
+====
+```
+
+`everystate` finds the stale overwrite in 3 states (exit `12`, 6 distinct states): `Init` (`/A`, request `"A"` in flight) -> `Navigate("B")` -> `Receive("A")` (`route = "B"`, `rendered = "A"`).
+
+To fix it, tag each navigation with a monotonic `latestReq` counter (or cancel older requests with `AbortController`). In `Receive(req)`, update `rendered` only when `req[1] = latestReq`. With that guard, `everystate` verifies `NoStaleRender` across all 14 distinct states with exit `0`.
+
+### Race 2: Two Open Tabs and a Stale Session
+
+Now consider two open tabs (`tab1` and `tab2`) that share authentication state in `localStorage` or a cookie. Both tabs open while `"alice"` is signed in.
+
+The user switches to `"bob"` in `tab1`, then clicks Submit on an old form still open in `tab2`. Without cross-tab synchronization, `tab2` sends `"alice"`'s form data under `"bob"`'s active session (`TwoTabsNaive.tla`):
+
+```tla
+---- MODULE TwoTabsNaive ----
+CONSTANTS Tabs
+VARIABLES session, tabUser, lastWriteOwner, lastWriteAs
+
+vars == <<session, tabUser, lastWriteOwner, lastWriteAs>>
+
+Init ==
+    /\ session = "alice"
+    /\ tabUser = [t \in Tabs |-> "alice"]
+    /\ lastWriteOwner = "none"
+    /\ lastWriteAs = "none"
+
+SwitchAccount(t) ==
+    /\ session = "alice"
+    /\ session' = "bob"
+    /\ tabUser' = [tabUser EXCEPT ![t] = "bob"]
+    /\ UNCHANGED <<lastWriteOwner, lastWriteAs>>
+
+SubmitForm(t) ==
+    /\ lastWriteOwner' = tabUser[t]
+    /\ lastWriteAs' = session
+    /\ UNCHANGED <<session, tabUser>>
+
+Next == \E t \in Tabs : SwitchAccount(t) \/ SubmitForm(t)
+Spec == Init /\ [][Next]_vars
+
+NoCrossAccountWrite == lastWriteOwner = lastWriteAs
+====
+```
+
+`everystate` breaks `NoCrossAccountWrite` in 3 states (exit `12`, 6 distinct states): `SwitchAccount("tab1")` updates `session` to `"bob"`, then `SubmitForm("tab2")` writes `lastWriteOwner = "alice"` with `lastWriteAs = "bob"`.
+
+To fix it, add a `SyncStorageEvent` action (modeling the browser `storage` event or `BroadcastChannel`) and guard `SubmitForm(t)` with `tabUser[t] = session`. `everystate` then verifies `NoCrossAccountWrite` across all 11 distinct states with exit `0`.
 
 ## Running `everystate` in CI and TypeScript
 
@@ -369,8 +471,9 @@ Write a small TLA+ specification when you design:
 
 - Shared state updated by concurrent workers or retries.
 - Distributed workflows with outbox tables, leases, or idempotency keys.
+- Stateful frontend flows with navigation races, optimistic updates, or multi-tab sync.
 - State machines where an invalid transition causes financial loss or data corruption.
 
-Skip TLA+ for CRUD endpoints, UI layout logic, and stateless transformations. Standard type checks and unit tests cover those faster.
+Skip TLA+ for CRUD endpoints, static CSS layout, and stateless transformations. Standard type checks and unit tests cover those faster.
 
 In a future post, we will bridge the gap between the model and production code by checking real execution traces against a TLA+ spec with `everystate conform`.
