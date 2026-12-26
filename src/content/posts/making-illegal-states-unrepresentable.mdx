@@ -1,0 +1,164 @@
+---
+title: "Making Illegal States Unrepresentable (and Where Types Stop)"
+excerpt: "Collapse invalid flag combinations with sum types in TypeScript and Java 21+, type your state transitions, and see where static types give way to runtime locks and TLA+."
+date: 2026-12-26
+tags:
+  - typescript
+  - java
+  - type-systems
+  - architecture
+lang: en
+draft: false
+---
+
+import StateSpaceCollapse from "@components/StateSpaceCollapse.astro";
+
+Most bugs in domain logic start in a data definition that looks completely reasonable in code review. Consider a payment record modeled with a status field and three optional metadata fields:
+
+```ts
+type Payment = {
+	id: string;
+	status: "pending" | "authorized" | "captured" | "failed";
+	authCode?: string;
+	capturedAt?: string;
+	failureReason?: string;
+};
+```
+
+Count the structural states this type allows. You have 4 status values and 3 optional fields, where each optional field can be present or absent. That gives `4 * 2^3 = 32` combinations.
+
+Only 4 of those 32 combinations make sense in the domain:
+
+- A `pending` payment has no optional fields.
+- An `authorized` payment has `authCode`.
+- A `captured` payment has `authCode` and `capturedAt`.
+- A `failed` payment has `failureReason`.
+
+The other 28 combinations are illegal states that the compiler accepts without a warning. A payment can have `status: "captured"` without `capturedAt`, or `status: "failed"` alongside `authCode` and `capturedAt`. Every consumer of `Payment` now has to check invariants at runtime and throw defensive errors when fields do not match the status.
+
+Yaron Minsky popularized the rule "make illegal states unrepresentable" in his OCaml talks at Jane Street. For years, engineers treated it as a functional programming technique for ML languages. Today, mainstream languages support it directly.
+
+Switch between the product type and the sum type below to see those 28 illegal combinations disappear.
+
+<StateSpaceCollapse />
+
+## Sum types in TypeScript and Java
+
+The fix is to replace the flat product type with a sum type. Instead of putting every optional field on one record, you attach each field only to the variant where it belongs.
+
+In TypeScript, a discriminated union gives you this guarantee with a literal `kind` tag and an exhaustiveness check on `never`:
+
+```ts
+type PendingPayment = { kind: "pending"; id: string };
+type AuthorizedPayment = { kind: "authorized"; id: string; authCode: string };
+type CapturedPayment = { kind: "captured"; id: string; authCode: string; capturedAt: string };
+type FailedPayment = { kind: "failed"; id: string; failureReason: string };
+
+type Payment = PendingPayment | AuthorizedPayment | CapturedPayment | FailedPayment;
+
+function assertNever(value: never): never {
+	throw new Error(`Unhandled payment state: ${JSON.stringify(value)}`);
+}
+
+function summarize(payment: Payment): string {
+	switch (payment.kind) {
+		case "pending":
+			return `Payment ${payment.id} is pending`;
+		case "authorized":
+			return `Payment ${payment.id} authorized (${payment.authCode})`;
+		case "captured":
+			return `Payment ${payment.id} captured at ${payment.capturedAt}`;
+		case "failed":
+			return `Payment ${payment.id} failed: ${payment.failureReason}`;
+		default:
+			return assertNever(payment);
+	}
+}
+```
+
+Inside `case "captured"`, `payment.authCode` and `payment.capturedAt` are guaranteed strings, and `payment.failureReason` does not exist on the type. If you add a `RefundedPayment` variant later and forget to update `summarize`, TypeScript rejects the `assertNever(payment)` call at compile time because `RefundedPayment` is not assignable to `never`.
+
+Java 21+ (and Java 25 LTS) gives you the same design with `sealed interface`, `record`, and exhaustive `switch` expressions:
+
+```java
+public sealed interface Payment
+		permits Pending, Authorized, Captured, Failed {
+	String id();
+}
+
+public record Pending(String id) implements Payment {}
+public record Authorized(String id, String authCode) implements Payment {}
+public record Captured(String id, String authCode, String capturedAt) implements Payment {}
+public record Failed(String id, String failureReason) implements Payment {}
+
+public static String summarize(Payment payment) {
+	return switch (payment) {
+		case Pending(var id) -> "Payment " + id + " is pending";
+		case Authorized(var id, var authCode) -> "Payment " + id + " authorized (" + authCode + ")";
+		case Captured(var id, var authCode, var capturedAt) ->
+			"Payment " + id + " captured at " + capturedAt;
+		case Failed(var id, var reason) -> "Payment " + id + " failed: " + reason;
+	};
+}
+```
+
+Leave out the `default` branch in Java. Because `Payment` is sealed, the compiler knows every permitted subtype and fails the build if you add `Refunded` without handling it. Writing a `default` branch turns that compile-time error back into a silent runtime fallback.
+
+## Typed transitions and the first limit of static types
+
+Once each state has its own type, you can also encode legal transitions in function signatures. Instead of accepting any `Payment` and checking `if (payment.kind !== "authorized")`, accept only the predecessor state:
+
+```ts
+function authorize(payment: PendingPayment, authCode: string): AuthorizedPayment {
+	return { kind: "authorized", id: payment.id, authCode };
+}
+
+function capture(payment: AuthorizedPayment, capturedAt: string): CapturedPayment {
+	return {
+		kind: "captured",
+		id: payment.id,
+		authCode: payment.authCode,
+		capturedAt,
+	};
+}
+```
+
+Calling `capture(pendingPayment, now)` now fails to compile. You cannot skip authorization or capture a failed payment.
+
+This is where the first boundary of TypeScript and Java shows up. Neither language has linear or affine types. In Rust, taking `self` by value moves ownership and invalidates the previous variable so you cannot use it again. In TypeScript and Java, passing `authorized` to `capture` leaves the reference intact:
+
+```ts
+const authorized = authorize({ kind: "pending", id: "pay_1" }, "AUTH-42");
+
+const first = capture(authorized, "2026-12-26T09:00:00Z");
+const duplicate = capture(authorized, "2026-12-26T09:00:01Z");
+```
+
+Both `first` and `duplicate` compile cleanly. The type system guarantees that each `capture` call received a well-formed `AuthorizedPayment`, and it guarantees nothing about how many times that value was consumed.
+
+## What types cannot check across time
+
+Even in a language with affine types, static types inspect a single value at a single point in time inside one process. Production bugs often happen across time and across concurrent workers.
+
+Suppose two backend workers handle a retry at the same moment. Both read payment `pay_1` from the database, both deserialize a completely valid `AuthorizedPayment`, and both call `capture`. Every type check passes on both machines, yet the customer gets charged twice.
+
+Types also cannot verify liveness. A payment state machine can have airtight sum types and typed transitions, yet still trap a payment in `Pending` forever when a retry loop starves or a worker crashes between steps.
+
+To verify invariants over sequences of concurrent steps, you need a tool that explores interleavings over time. In TLA+, you model the shared payment status and let a model checker test whether two workers can both capture the same payment:
+
+```tla
+Capture(w) ==
+    /\ status = "authorized"
+    /\ status' = "captured"
+    /\ captures' = captures + 1
+
+SingleCapture == captures <= 1
+```
+
+If you split `ReadStatus` and `WriteCapture` into two separate actions without a compare-and-swap guard, the model checker finds the double-capture interleaving in a few steps. I walked through that exact pattern, along with safety and liveness checks without a JVM, in [Model Checking Concurrency Bugs Before Writing Code with TLA+ and everystate](/post/model-checking-concurrency-with-everystate/).
+
+## Where to draw the line
+
+Use sum types and typed transitions at your domain boundaries. They remove entire classes of null checks, impossible flag combinations, and out-of-order calls before your tests even run.
+
+Stop expecting the type checker to enforce uniqueness over time. Prevent duplicate transitions with database constraints, idempotency keys, or optimistic version checks at runtime, and use TLA+ when concurrent interleavings matter.
