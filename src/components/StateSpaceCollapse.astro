@@ -1,0 +1,634 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = "Payment state space: product type vs sum type" } = Astro.props;
+
+const statuses = ["pending", "authorized", "captured", "failed"] as const;
+type Status = (typeof statuses)[number];
+
+interface FieldCombo {
+  key: string;
+  short: string;
+  auth: boolean;
+  cap: boolean;
+  fail: boolean;
+  label: string;
+}
+
+const combos: FieldCombo[] = [
+  { key: "none", short: "none", auth: false, cap: false, fail: false, label: "no optional fields" },
+  { key: "auth", short: "auth", auth: true, cap: false, fail: false, label: "authCode" },
+  { key: "cap", short: "cap", auth: false, cap: true, fail: false, label: "capturedAt" },
+  { key: "fail", short: "fail", auth: false, cap: false, fail: true, label: "failureReason" },
+  { key: "auth-cap", short: "auth+cap", auth: true, cap: true, fail: false, label: "authCode, capturedAt" },
+  { key: "auth-fail", short: "auth+fail", auth: true, cap: false, fail: true, label: "authCode, failureReason" },
+  { key: "cap-fail", short: "cap+fail", auth: false, cap: true, fail: true, label: "capturedAt, failureReason" },
+  { key: "all", short: "all 3", auth: true, cap: true, fail: true, label: "authCode, capturedAt, failureReason" },
+];
+
+const validComboByStatus: Record<Status, string> = {
+  pending: "none",
+  authorized: "auth",
+  captured: "auth-cap",
+  failed: "fail",
+};
+
+function describeCell(status: Status, combo: FieldCombo): { valid: boolean; reason: string } {
+  if (validComboByStatus[status] === combo.key) {
+    if (status === "pending") {
+      return { valid: true, reason: "Valid: a pending payment has no authorization, capture, or failure metadata." };
+    }
+    if (status === "authorized") {
+      return { valid: true, reason: "Valid: an authorized payment carries authCode and nothing else." };
+    }
+    if (status === "captured") {
+      return { valid: true, reason: "Valid: a captured payment carries both authCode and capturedAt." };
+    }
+    return { valid: true, reason: "Valid: a failed payment carries failureReason and no success metadata." };
+  }
+
+  if (status === "pending") {
+    return {
+      valid: false,
+      reason: `Illegal: status is "pending" but carries ${combo.label}. The compiler accepts this object.`,
+    };
+  }
+  if (status === "authorized") {
+    if (!combo.auth) {
+      return {
+        valid: false,
+        reason: `Illegal: status is "authorized" without authCode (${combo.label}). Callers must null-check authCode at runtime.`,
+      };
+    }
+    return {
+      valid: false,
+      reason: `Illegal: status is "authorized" with extra fields (${combo.label}). The compiler allows it.`,
+    };
+  }
+  if (status === "captured") {
+    if (!combo.auth || !combo.cap) {
+      return {
+        valid: false,
+        reason: `Illegal: status is "captured" while missing authCode or capturedAt (${combo.label}).`,
+      };
+    }
+    return {
+      valid: false,
+      reason: `Illegal: status is "captured" and also carries failureReason (${combo.label}).`,
+    };
+  }
+  if (!combo.fail) {
+    return {
+      valid: false,
+      reason: `Illegal: status is "failed" without failureReason (${combo.label}).`,
+    };
+  }
+  return {
+    valid: false,
+    reason: `Illegal: status is "failed" while also carrying ${combo.label}.`,
+  };
+}
+
+const sumVariants = [
+  {
+    id: "pending",
+    name: "Pending",
+    fields: ["id: string"],
+    note: 'Pending { kind: "pending", id } cannot hold authCode, capturedAt, or failureReason.',
+  },
+  {
+    id: "authorized",
+    name: "Authorized",
+    fields: ["id: string", "authCode: string"],
+    note: 'Authorized { kind: "authorized", id, authCode } guarantees authCode is present.',
+  },
+  {
+    id: "captured",
+    name: "Captured",
+    fields: ["id: string", "authCode: string", "capturedAt: string"],
+    note: 'Captured { kind: "captured", id, authCode, capturedAt } guarantees both fields exist.',
+  },
+  {
+    id: "failed",
+    name: "Failed",
+    fields: ["id: string", "failureReason: string"],
+    note: 'Failed { kind: "failed", id, failureReason } carries only the error context.',
+  },
+];
+
+const defaultSelectedKey = "captured:auth";
+---
+
+<figure class="ssc-figure" data-ssc data-mode="product">
+  <header class="ssc-head">
+    <div class="ssc-title">{title}</div>
+    <div class="ssc-segmented" role="group" aria-label="Select type representation">
+      <button type="button" class="ssc-seg-btn" data-ssc-mode="product" aria-pressed="true">
+        Product type (32)
+      </button>
+      <button type="button" class="ssc-seg-btn" data-ssc-mode="sum" aria-pressed="false">
+        Sum type (4)
+      </button>
+    </div>
+  </header>
+
+  <div class="ssc-body">
+    <div class="ssc-panel ssc-panel-product" data-ssc-panel="product">
+      <div class="ssc-meta-row">
+        <span class="ssc-stat">
+          <span class="ssc-dot ssc-dot-valid" aria-hidden="true"></span>
+          4 valid
+        </span>
+        <span class="ssc-stat">
+          <span class="ssc-dot ssc-dot-illegal" aria-hidden="true"></span>
+          28 illegal (compiler accepts all 32)
+        </span>
+      </div>
+
+      <div class="ssc-grid" role="grid" aria-label="32 structural combinations of Payment status and optional fields">
+        <div class="ssc-grid-corner" aria-hidden="true">status \ fields</div>
+        {
+          combos.map((combo) => (
+            <div class="ssc-col-head" title={combo.label}>
+              {combo.short}
+            </div>
+          ))
+        }
+
+        {
+          statuses.map((status) => (
+            <>
+              <div class="ssc-row-head">{status}</div>
+              {combos.map((combo) => {
+                const cellKey = `${status}:${combo.key}`;
+                const info = describeCell(status, combo);
+                const isSelected = cellKey === defaultSelectedKey;
+                return (
+                  <button
+                    type="button"
+                    class:list={["ssc-cell", info.valid ? "ssc-cell-valid" : "ssc-cell-illegal"]}
+                    data-ssc-cell={cellKey}
+                    data-ssc-caption={info.reason}
+                    aria-pressed={isSelected ? "true" : "false"}
+                    aria-label={`${status} with ${combo.label}: ${info.valid ? "valid" : "illegal"}`}
+                  >
+                    <span class="ssc-cell-mark" aria-hidden="true">
+                      {info.valid ? "OK" : "×"}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="ssc-panel ssc-panel-sum" data-ssc-panel="sum" hidden>
+      <div class="ssc-meta-row">
+        <span class="ssc-stat">
+          <span class="ssc-dot ssc-dot-valid" aria-hidden="true"></span>
+          4 valid
+        </span>
+        <span class="ssc-stat ssc-stat-muted">
+          0 illegal (28 combinations removed from the type)
+        </span>
+      </div>
+
+      <div class="ssc-sum-list" role="list" aria-label="4 valid variants of the Payment sum type">
+        {
+          sumVariants.map((variant, index) => (
+            <button
+              type="button"
+              class="ssc-variant"
+              data-ssc-variant={variant.id}
+              data-ssc-caption={variant.note}
+              aria-pressed={index === 2 ? "true" : "false"}
+            >
+              <span class="ssc-variant-name">{variant.name}</span>
+              <span class="ssc-variant-fields">
+                {variant.fields.map((field) => (
+                  <code>{field}</code>
+                ))}
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <footer class="ssc-footer" aria-live="polite">
+    <p class="ssc-caption" data-ssc-output>
+      Illegal: status is "captured" while missing authCode or capturedAt (authCode).
+    </p>
+  </footer>
+</figure>
+
+<style>
+  .ssc-figure {
+    --ok-fg: #1d6038;
+    --ok-bg: rgba(29, 96, 56, 0.13);
+    --ok-border: rgba(29, 96, 56, 0.38);
+    --err-fg: #9c2b23;
+    --err-bg: rgba(156, 43, 35, 0.08);
+    --err-border: rgba(156, 43, 35, 0.24);
+
+    margin: 1.75rem 0;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    overflow: hidden;
+  }
+
+  :global(:root[data-theme="dark"]) .ssc-figure {
+    --ok-fg: #6fd397;
+    --ok-bg: rgba(111, 211, 151, 0.15);
+    --ok-border: rgba(111, 211, 151, 0.42);
+    --err-fg: #f08a80;
+    --err-bg: rgba(240, 138, 128, 0.1);
+    --err-border: rgba(240, 138, 128, 0.28);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .ssc-figure {
+      --ok-fg: #6fd397;
+      --ok-bg: rgba(111, 211, 151, 0.15);
+      --ok-border: rgba(111, 211, 151, 0.42);
+      --err-fg: #f08a80;
+      --err-bg: rgba(240, 138, 128, 0.1);
+      --err-border: rgba(240, 138, 128, 0.28);
+    }
+  }
+
+  .ssc-head {
+    padding: 0.9rem 1.1rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .ssc-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--fg);
+    letter-spacing: -0.01em;
+  }
+
+  .ssc-segmented {
+    display: inline-flex;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .ssc-seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      background-color 180ms var(--ease-out),
+      color 180ms var(--ease-out);
+  }
+
+  .ssc-seg-btn:hover {
+    color: var(--fg);
+  }
+
+  .ssc-seg-btn[aria-pressed="true"] {
+    background-color: var(--accent);
+    color: #fff;
+  }
+
+  :global(:root[data-theme="dark"]) .ssc-seg-btn[aria-pressed="true"] {
+    color: #141311;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .ssc-seg-btn[aria-pressed="true"] {
+      color: #141311;
+    }
+  }
+
+  .ssc-seg-btn:focus-visible,
+  .ssc-cell:focus-visible,
+  .ssc-variant:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ssc-body {
+    padding: 0.95rem 1.1rem 1.05rem;
+  }
+
+  .ssc-panel {
+    animation: ssc-fade 220ms var(--ease-out);
+  }
+
+  @keyframes ssc-fade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .ssc-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ssc-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .ssc-stat-muted {
+    color: var(--fg-muted);
+  }
+
+  .ssc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .ssc-dot-valid {
+    background-color: var(--ok-fg);
+  }
+
+  .ssc-dot-illegal {
+    background-color: var(--err-fg);
+  }
+
+  .ssc-grid {
+    display: grid;
+    grid-template-columns: minmax(4.6rem, auto) repeat(8, minmax(0, 1fr));
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .ssc-grid-corner {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+
+  .ssc-col-head {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--fg-muted);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ssc-row-head {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+
+  .ssc-cell {
+    appearance: none;
+    height: 2rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    transition:
+      transform 140ms var(--ease-out),
+      border-color 140ms var(--ease-out),
+      background-color 140ms var(--ease-out);
+  }
+
+  .ssc-cell-valid {
+    background-color: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-fg);
+  }
+
+  .ssc-cell-illegal {
+    background-color: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-fg);
+  }
+
+  .ssc-cell:hover {
+    transform: translateY(-1px);
+  }
+
+  .ssc-cell[aria-pressed="true"] {
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+
+  .ssc-sum-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .ssc-variant {
+    appearance: none;
+    text-align: left;
+    background-color: var(--bg);
+    border: 1px solid var(--ok-border);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition:
+      border-color 160ms var(--ease-out),
+      background-color 160ms var(--ease-out);
+  }
+
+  .ssc-variant:hover {
+    background-color: var(--ok-bg);
+  }
+
+  .ssc-variant[aria-pressed="true"] {
+    background-color: var(--ok-bg);
+    border-color: var(--ok-fg);
+  }
+
+  .ssc-variant-name {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ok-fg);
+  }
+
+  .ssc-variant-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .ssc-variant-fields code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--fg);
+    background-color: var(--bg-inline-code);
+    padding: 0.1rem 0.38rem;
+    border-radius: 4px;
+  }
+
+  .ssc-footer {
+    padding: 0.75rem 1.1rem;
+    border-top: 1px solid var(--border);
+    background-color: var(--bg);
+  }
+
+  .ssc-caption {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--fg-secondary);
+  }
+
+  @media (max-width: 540px) {
+    .ssc-head {
+      padding: 0.8rem 0.9rem;
+    }
+
+    .ssc-body {
+      padding: 0.85rem 0.9rem 0.95rem;
+    }
+
+    .ssc-footer {
+      padding: 0.7rem 0.9rem;
+    }
+
+    .ssc-grid {
+      grid-template-columns: minmax(4.1rem, auto) repeat(8, minmax(0, 1fr));
+      gap: 0.22rem;
+    }
+
+    .ssc-grid-corner {
+      font-size: 0.58rem;
+    }
+
+    .ssc-col-head {
+      font-size: 0.54rem;
+    }
+
+    .ssc-row-head {
+      font-size: 0.66rem;
+    }
+
+    .ssc-cell {
+      height: 1.8rem;
+      font-size: 0.6rem;
+    }
+
+    .ssc-sum-list {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ssc-panel,
+    .ssc-seg-btn,
+    .ssc-cell,
+    .ssc-variant {
+      animation: none;
+      transition: none;
+    }
+
+    .ssc-cell:hover {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-ssc]").forEach((root) => {
+    const modeButtons = root.querySelectorAll<HTMLButtonElement>("[data-ssc-mode]");
+    const productPanel = root.querySelector<HTMLElement>('[data-ssc-panel="product"]');
+    const sumPanel = root.querySelector<HTMLElement>('[data-ssc-panel="sum"]');
+    const cells = root.querySelectorAll<HTMLButtonElement>("[data-ssc-cell]");
+    const variants = root.querySelectorAll<HTMLButtonElement>("[data-ssc-variant]");
+    const output = root.querySelector<HTMLElement>("[data-ssc-output]");
+
+    if (!productPanel || !sumPanel || !output) return;
+    const pPanel = productPanel;
+    const sPanel = sumPanel;
+    const out = output;
+
+    function getActiveCaption(mode: string): string {
+      const selector = mode === "product" ? '[data-ssc-cell][aria-pressed="true"]' : '[data-ssc-variant][aria-pressed="true"]';
+      const active = root.querySelector<HTMLElement>(selector);
+      return active?.dataset.sscCaption ?? "";
+    }
+
+    function setMode(mode: "product" | "sum") {
+      root.dataset.mode = mode;
+      modeButtons.forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.sscMode === mode));
+      });
+      pPanel.hidden = mode !== "product";
+      sPanel.hidden = mode !== "sum";
+      out.textContent = getActiveCaption(mode);
+    }
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.sscMode === "sum" ? "sum" : "product";
+        setMode(mode);
+      });
+    });
+
+    cells.forEach((cell) => {
+      cell.addEventListener("click", () => {
+        cells.forEach((other) => other.setAttribute("aria-pressed", String(other === cell)));
+        out.textContent = cell.dataset.sscCaption ?? "";
+      });
+    });
+
+    variants.forEach((variant) => {
+      variant.addEventListener("click", () => {
+        variants.forEach((other) => other.setAttribute("aria-pressed", String(other === variant)));
+        out.textContent = variant.dataset.sscCaption ?? "";
+      });
+    });
+  });
+</script>
